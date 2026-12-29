@@ -183,9 +183,10 @@
   let activating=false;
   function applySession(data, enter=false){
     session=data;
+    state.freeAccess=!!data.free_access;
     window.dispatchEvent(new CustomEvent('radar:session',{detail:data}));
-    if(data.subscription){
-      state.subscription=data.is_admin?3:data.subscription;
+    if(data.subscription||data.free_access){
+      state.subscription=(data.is_admin||data.free_access)?3:data.subscription;
       state.preview=false;
       if(enter){state.page='home';state.origin=null;resetNavigationPositions();dismissSheets(false);}
       refresh();
@@ -217,7 +218,7 @@
       const response=await fetch(base+'/api/session',{method:'POST',headers:authHeaders(),cache:'no-store'});
       if(!response.ok)throw Error('auth_failed');
       const data=await response.json();
-      applySession(data,!!data.subscription);
+      applySession(data,!!(data.subscription||data.free_access));
     }catch(error){
       const status=document.querySelector('#activation-status');
       if(status)status.textContent='Не удалось подтвердить вход. Закройте Mini App и откройте её снова в Telegram.';
@@ -244,5 +245,5 @@
   }
   render(false);
   authenticate();
-  setInterval(()=>{if(session?.subscription)refresh()},30000);
+  setInterval(()=>{if(session?.subscription||session?.free_access)refresh()},30000);
 })();

@@ -311,9 +311,9 @@ const ICONS={
 const ic=(k,cls='')=>'<svg class="'+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[k]||'')+'</svg>';
 const logo='<span class="logo"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M3 23 14 4l11 19H3Z" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M10 23 18.5 8.5M14 16.8h7.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span>';
 const plans=[
- {id:1,title:'Start',price:1500,perks:['Сделки раз в 2 дня','Движок сигналов']},
- {id:2,title:'Pro',price:3000,perks:['Всё из VIP 1','Ежедневные сделки','Доступ к чату','Новые движки']},
- {id:3,title:'Elite',price:5000,perks:['Всё из VIP 2','Копитрейдинг','Доступ к новостям']}
+ {id:1,title:'Start',price:1500,perks:['Сигналы и сопровождение','Архив за 24 часа']},
+ {id:2,title:'Pro',price:3000,perks:['Сигналы и сопровождение','Архив за 7 дней']},
+ {id:3,title:'Elite',price:5000,perks:['Сигналы и сопровождение','Полный архив']}
 ];
 const demoSignals=[];
 // One deterministic fixture feeds statistics, calendar, tracker and details.
@@ -400,7 +400,7 @@ function summaryHero(st){return '<div class="hero"><div class="hero-top"><div cl
 function metric(label,value,sub,cls=''){return '<div class="card metric"><div class="label">'+label+'</div><div class="value num '+cls+'">'+value+'</div><div class="sub">'+sub+'</div></div>'}
 function signalCard(s,mode='list'){let tracker=mode==='tracker';const meta=s.exchange+' · '+s.tf;return '<button class="signal-card" data-action="detail:'+s.id+'" aria-label="'+s.coin+' USDT, '+s.side+', '+s.status+'"><div class="row">'+coin(s)+'<div class="grow"><div class="symbol">'+s.coin+'/USDT</div><div class="meta">'+sideTag(s)+'<span>'+meta+'</span></div></div><div class="head-right"><div class="pnl num '+pnlClass(s.pnl)+'">'+pct(s.pnl)+'</div><div class="status">'+s.status+'</div></div>'+ic('chevron','arrow')+'</div><div class="signal-time">'+ic('clock')+'Опубликован '+fmtDay(s.publishedAt)+' · '+fmtTime(s.publishedAt)+' UTC</div>'+(mode==='compact'?'':'<div class="bottomline"><div><div class="label">Вход</div><div class="val num">'+fmtPrice(s.entry)+'</div></div><div><div class="label">Тейк 1</div><div class="val num positive">'+fmtPrice(s.tp[0])+'</div></div><div><div class="label">Стоп</div><div class="val num negative">'+fmtPrice(s.be?s.entry:s.sl)+'</div></div></div>')+(tracker?'<div class="progress-row">'+[1,2,3].map(n=>'<span class="'+(s.hit>=n?'done':'')+'"></span>').join('')+'</div><div class="progress-labels"><span>Цели '+s.hit+'/3</span><span>'+duration(s)+'</span></div>':'')+'</button>'}
 
-function home(){const active=visibleSignals().filter(s=>s.state==='active'),count=visibleSignals().filter(s=>s.state==='waiting').length,st=statCalc(visibleSignals());return header()+pageHead('Обзор',state.preview?'Торговый терминал':'Терминал · VIP '+currentPlan().id+' '+currentPlan().title)+summaryHero(st)+'<div class="grid2" style="margin-top:10px">'+metric('Активные сигналы',active.length,count+' в ожидании')+metric('Win rate',st.win===null?'—':st.win+'%',st.total+' закрытых')+'</div><div class="jump-grid">'+jump('market','Market Radar','Обзор рынка','nav:market')+jump('calendar','Календарь','Результаты по дням','nav:calendar')+jump('analytics','Аналитика','Тарифы и стратегии','nav:analytics')+jump('bell','События','История уведомлений','nav:events',unreadCount())+'</div>'+sec('В работе','Все','nav:tracker')+'<div class="stack">'+active.map(s=>signalCard(s,'compact')).join('')+'</div>'+(state.preview?backButton('Выбрать тариф','reset'):'')}
+function home(){const active=visibleSignals().filter(s=>s.state==='active'),count=visibleSignals().filter(s=>s.state==='waiting').length,st=statCalc(visibleSignals());return header()+pageHead('Обзор',state.freeAccess?'Терминал · бесплатный доступ':state.preview?'Торговый терминал':'Терминал · VIP '+currentPlan().id+' '+currentPlan().title)+summaryHero(st)+'<div class="grid2" style="margin-top:10px">'+metric('Активные сигналы',active.length,count+' в ожидании')+metric('Win rate',st.win===null?'—':st.win+'%',st.total+' закрытых')+'</div><div class="jump-grid">'+jump('market','Market Radar','Обзор рынка','nav:market')+jump('calendar','Календарь','Результаты по дням','nav:calendar')+jump('analytics','Аналитика','Тарифы и стратегии','nav:analytics')+jump('bell','События','История уведомлений','nav:events',unreadCount())+'</div>'+sec('В работе','Все','nav:tracker')+'<div class="stack">'+active.map(s=>signalCard(s,'compact')).join('')+'</div>'+(state.preview?backButton('Выбрать тариф','reset'):'')}
 
 function signals(){const vis=visibleSignals().filter(s=>state.signalTab==='all'||(state.signalTab==='fresh'?Date.now()-s.publishedAt<86400000:state.signalTab==='active'?s.state==='active':state.favorites.has(s.id))).filter(s=>state.filter.side==='all'||s.side===state.filter.side).filter(s=>state.filter.exchange==='all'||s.exchange===state.filter.exchange);let filtered=state.filter.side!=='all'||state.filter.exchange!=='all';return header()+pageHead('Сигналы','Входы, уровни и уведомления движка.')+'<div class="list-head">'+segment([['all','Все'],['fresh','Новые'],['active','Активные'],['saved','★']],state.signalTab,'sigTab')+'<button class="icon-btn" data-action="sheet:filters" aria-label="Фильтры">'+ic('filter')+'</button></div>'+(filtered?'<div class="row between group-label"><span>Фильтр: '+[state.filter.side==='all'?'':state.filter.side,state.filter.exchange==='all'?'':state.filter.exchange].filter(Boolean).join(' · ')+'</span><button class="textbtn" data-action="clearfilter">Сбросить</button></div>':'')+'<div class="group-label">Доступные сигналы · '+vis.length+'</div>'+listMore(vis,state.signalLimit,'signals')+backButton('Центр событий','nav:events')}
 
@@ -687,7 +687,7 @@ initializeHistory();
 </script>
 <script src="./lightweight-charts.js"></script>
 <script src="./market-live.js?v=server-2"></script>
-<script src="./engine-live.js?v=8"></script>
-<script src="./profile-live.js?v=1"></script>
+<script src="./engine-live.js?v=9"></script>
+<script src="./profile-live.js?v=2"></script>
 </body>
 </html>

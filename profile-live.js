@@ -30,7 +30,7 @@
     if(account?.user)load();
   });
   window.addEventListener('radar:opened',e=>{
-    if(!account?.subscription||!data)return;
+    if(!(account?.subscription||account?.free_access)||!data)return;
     save({op:'recent',id:e.detail}).catch(()=>{});
   });
   const planName = id => ({1:'VIP 1 · Start',2:'VIP 2 · Pro',3:'VIP 3 · Elite'}[id]||'MVP');
@@ -42,16 +42,16 @@
     try{const u=new URL(user.photo_url);if(u.protocol==='https:')photo=u.href;}catch(e){}
     const avatar=photo?'<img class="profile-avatar" alt="" style="object-fit:cover" src="'+esc(photo)+'">':
       '<div class="profile-avatar">'+esc(full.slice(0,1).toUpperCase())+'</div>';
-    const access=account.is_admin?'Администратор':planName(account.subscription);
+    const access=account.is_admin?'Администратор':account.free_access?'Бесплатный доступ':planName(account.subscription);
     return header()+pageHead('Профиль','Аккаунт и настройки терминала.')+
       '<div class="card row">'+avatar+'<div class="grow"><h3>'+esc(full)+'</h3><div class="small muted">'+
       (user.username?'@'+esc(user.username)+' · ':'')+'Telegram подтверждён</div></div></div>'+
       sec('Подписка')+'<div class="card plan-panel"><div class="row between"><h3>'+esc(access)+'</h3>'+
       tag('Активен','green')+'</div><p class="small muted" style="margin:8px 0 14px">'+
-      (account.is_admin?'Административный доступ':'MVP-доступ без оплаты · срок окончания не задан')+
-      (data?.access&&!account.is_admin?'<br>Активирован '+fmtDay(data.access.activated_at*1000):'')+
+      (account.is_admin?'Административный доступ':account.free_access?'Все возможности открыты · подписка не требуется':'MVP-доступ без оплаты · срок окончания не задан')+
+      (data?.access&&!account.is_admin&&!account.free_access?'<br>Активирован '+fmtDay(data.access.activated_at*1000):'')+
       '</p>'+action('Возможности доступа','profileAccess','secondary')+
-      (!account.is_admin?action('Изменить тариф MVP','sheet:subscription','secondary'):'')+'</div>'+
+      (!account.is_admin&&!account.free_access?action('Изменить тариф MVP','sheet:subscription','secondary'):'')+'</div>'+
       sec('Мой терминал')+'<div class="card settings-list">'+
       setting('bookmark','Избранное',data?data.favorites.length+' сохранено':'Загрузка','profileList:favorites')+
       setting('clock','Недавние просмотры','Последние открытые сигналы','profileList:recent')+
@@ -64,10 +64,10 @@
   };
   function accessSheet(){
     openSheet('profileAccess',titleSheet('Возможности доступа')+
-      '<div class="card"><h3>'+esc(account.is_admin?'Администратор':planName(account.subscription))+'</h3>'+
+      '<div class="card"><h3>'+esc(account.is_admin?'Администратор':account.free_access?'Бесплатный доступ':planName(account.subscription))+'</h3>'+
       '<p class="small muted" style="margin-top:8px">MVP-доступ без оплаты. Продление пока недоступно.</p></div>'+
       '<div class="stack" style="margin-top:12px">'+['Просмотр сигналов и уровней','Графики MEXC','Сопровождение и статистика','Уведомления о новых сигналах',
-      account.is_admin||account.subscription===3?'Полный архив':account.subscription===2?'Архив за 7 дней':'Архив за 24 часа'].map(t=>'<div class="rule row">'+ic('check')+'<span>'+t+'</span></div>').join('')+'</div>',
+      account.is_admin||account.free_access||account.subscription===3?'Полный архив':account.subscription===2?'Архив за 7 дней':'Архив за 24 часа'].map(t=>'<div class="rule row">'+ic('check')+'<span>'+t+'</span></div>').join('')+'</div>',
       action('История доступа','profileHistory','secondary')+action('Закрыть','close'));
   }
   subscriptionSheet=function(){
