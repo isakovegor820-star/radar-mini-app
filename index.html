@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>RADAR — прототип Mini App</title>
+<style>
+:root{
+ --bg:#101217;--panel:#1a1d24;--panel2:#22262f;--line:#2c303a;--text:#f4f4f0;--muted:#a6aab5;--dim:#777d8a;--accent:#d1fa68;--ink:#13180b;--green:#73dba1;--red:#ff8c91;--chart:#d1fa68;--shadow:0 12px 40px #0006;--dock:rgba(30,33,40,.91);
+ --safe-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-content-safe-area-inset-bottom,0px));--safe-top:max(env(safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px));--r:20px;
+}
+:root[data-theme=light]{--bg:#f4f4ef;--panel:#fff;--panel2:#e8e9e3;--line:#d9dbd2;--text:#171b17;--muted:#666b64;--dim:#81877f;--accent:#b4e745;--ink:#111707;--green:#147747;--red:#c13f45;--chart:#4b7320;--shadow:0 12px 40px #363d262b;--dock:rgba(255,255,255,.92)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;background:#090b0e;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);font-size:15px}
+body{overflow:hidden}
+button{color:inherit;font:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--chart);outline-offset:3px}
+button:active{transform:scale(.977)}
+button,.tap{transition:transform .13s ease,background .16s ease,border-color .16s ease}
+button:disabled{opacity:.5;cursor:default}
+svg{display:block}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.muted{color:var(--muted)}.dim{color:var(--dim)}.positive{color:var(--green)}.negative{color:var(--red)}
+.small{font-size:12px;line-height:1.55}.mono{font-variant-numeric:tabular-nums}
+#app{position:relative;max-width:480px;margin:auto;height:100svh;height:100dvh;min-height:320px;background:var(--bg);overflow:hidden;isolation:isolate;display:flex;flex-direction:column}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:calc(18px + var(--safe-top)) 18px calc(110px + var(--safe-bottom));scrollbar-width:none}
+.screen::-webkit-scrollbar,.sheet-body::-webkit-scrollbar{display:none}
+.screen.pricing{padding-bottom:calc(112px + var(--safe-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+.brand{font-size:18px;font-weight:840;letter-spacing:-1px;display:flex;align-items:center;gap:8px}
+.logo{width:26px;height:26px;color:var(--accent);position:relative}
+.logo svg{width:26px;height:26px}
+.demo{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;letter-spacing:.015em}
+.demo i{height:6px;width:6px;border-radius:50%;background:#d7ac62}
+h1,h2,h3,p{margin:0}h1{font-size:35px;line-height:1.05;font-weight:720;letter-spacing:-.06em}h2{font-size:21px;line-height:1.18;font-weight:670;letter-spacing:-.035em}h3{font-size:16px;line-height:1.3;font-weight:650;letter-spacing:-.02em}
+.page-head{margin-bottom:20px}.page-head h1{font-size:31px}.page-head p{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.55}
+.overline{font-size:10px;font-weight:700;letter-spacing:.10em;color:var(--muted);text-transform:uppercase}
+.section{margin:27px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.textbtn svg{width:15px;height:15px;flex:none}.primary svg,.secondary svg{width:17px;height:17px;flex:none}.rule .rline svg{width:15px;height:15px;flex:none}
+.textbtn{color:var(--chart);font-weight:620;font-size:13px;min-height:43px;display:inline-flex;align-items:center;gap:4px;padding:4px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:17px}
+.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.stack{display:flex;flex-direction:column;gap:10px}.grow{flex:1;min-width:0}.right{text-align:right}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:30px;font-size:10px;font-weight:690;padding:6px 9px;white-space:nowrap;letter-spacing:.015em;background:var(--panel2);color:var(--muted)}
+.pill.green{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}.pill.red{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}.pill.active{background:var(--accent);color:var(--ink)}.pill.gold{color:#d8aa6a;background:#d8aa6a19}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:16px;min-height:109px}
+.metric .value{font-size:28px;font-weight:650;line-height:1.1;margin:10px 0 5px}
+.metric .label{font-size:12px;font-weight:530;color:var(--muted)}
+.metric .sub{font-size:11px;color:var(--dim)}
+.primary{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:730;font-size:15px;min-height:53px;border-radius:16px;background:var(--accent);color:var(--ink);width:100%;box-shadow:0 2px 0 #0001}
+.secondary{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;min-height:48px;border-radius:15px;background:var(--panel2);border:1px solid var(--line);color:var(--text);width:100%}
+.ghost{display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);font-weight:590;min-height:44px;width:100%}
+.bottom-action{position:absolute;bottom:0;left:0;right:0;padding:14px 18px calc(12px + var(--safe-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
+.bottom-action .subaction{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px;color:var(--muted);font-size:11px}
+.screen.child-screen{padding-bottom:calc(165px + var(--safe-bottom))}
+.dock-wrap{position:absolute;left:16px;right:16px;bottom:calc(10px + var(--safe-bottom));z-index:5}
+.dock{display:grid;grid-template-columns:repeat(4,1fr);padding:6px;gap:4px;border:1px solid var(--line);background:var(--dock);backdrop-filter:blur(16px);border-radius:999px;box-shadow:var(--shadow)}
+.nav{min-height:57px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:10px;font-weight:610;position:relative;line-height:1}
+.nav svg{width:22px;height:22px;stroke-width:1.75}.nav.selected{color:var(--ink);background:var(--accent)}
+.dock-wrap.with-context{display:flex;flex-direction:column;gap:6px}
+.context-dock{display:grid;grid-template-columns:48px repeat(4,minmax(0,1fr));gap:3px;padding:4px;background:var(--dock);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:17px;box-shadow:0 6px 16px #00000014;align-items:stretch}
+.context-btn{min-height:44px;min-width:0;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:650;line-height:1.08;white-space:nowrap;color:var(--muted);border-radius:12px}
+.context-btn svg{width:17px;height:17px;stroke-width:1.9;flex:none}
+.context-btn.ctx-back{color:var(--text);border-right:1px solid var(--line);border-radius:12px 0 0 12px}
+.context-btn.ctx-selected{color:var(--chart);background:var(--panel2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--chart) 45%,transparent)}
+.context-btn:focus-visible{outline-offset:1px}
+.app-has-context .toast{bottom:calc(154px + var(--safe-bottom))}
+.nested-heading{display:flex;align-items:center;gap:10px}
+.nested-heading button{flex:none}
+.nested-heading h1{min-width:0}
+.sheet-back-icon{transform:rotate(180deg)}
+@media(max-width:350px){.context-dock{grid-template-columns:43px repeat(4,minmax(0,1fr));gap:2px;padding:3px}.context-btn{font-size:9px;min-height:44px;letter-spacing:-.02em}.dock-wrap.with-context{left:10px;right:10px}}
+.nav .dot{position:absolute;right:17%;top:9px;width:7px;height:7px;background:var(--accent);border:2px solid var(--panel);border-radius:50%}.nav.selected .dot{display:none}
+.price-intro{margin:12px 0 24px}.price-intro h1{max-width:360px}.price-intro p{margin-top:12px;color:var(--muted);font-size:14px;line-height:1.5;max-width:330px}
+.plan-list{display:grid;gap:10px}
+.plan{position:relative;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:21px;padding:17px 16px}
+.plan.chosen{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--panel))}
+.plan-top{display:flex;align-items:center;gap:11px}
+.plan-tier{font-size:12px;line-height:1;font-weight:750;color:var(--muted);letter-spacing:.06em}
+.plan-title{font-size:19px;font-weight:680;letter-spacing:-.03em;margin-top:3px}
+.radio{height:22px;width:22px;border-radius:50%;border:1.5px solid var(--dim);display:flex;align-items:center;justify-content:center;flex:none}
+.chosen .radio{border:6px solid var(--accent)}
+.plan-price{font-size:24px;line-height:1.05;font-weight:710;white-space:nowrap}
+.plan-price small{font-size:10px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.plan-perks{font-size:13px;color:var(--muted);margin:13px 0 0 33px;display:flex;flex-wrap:wrap;gap:6px 12px;line-height:1.45}
+.plan-perks span{display:inline-flex;gap:5px;align-items:center}
+.plan-perks svg{width:12px;height:12px;color:var(--green)}
+.note{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:11px;line-height:1.65;padding:12px 2px}
+.note svg{width:15px;height:15px;flex:none;margin-top:2px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;position:relative;overflow:hidden}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hero .big{font-size:43px;font-weight:650;letter-spacing:-.065em;line-height:1;margin:13px 0 8px}
+.hero-chart{height:82px;margin:9px -2px 3px}
+.hero-chart svg{width:100%;height:100%;overflow:visible}
+.hero-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.segment{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;gap:3px;padding:3px}
+.segment button{flex:1;min-height:40px;padding:0 10px;white-space:nowrap;font-size:12px;color:var(--muted);font-weight:650;border-radius:9px}
+.segment button.on{background:var(--bg);color:var(--text);box-shadow:0 1px 5px #0001}
+.hero .segment button{min-height:29px;font-size:11px;padding:0 8px}
+.coin{height:42px;width:42px;border-radius:14px;display:grid;place-items:center;flex:none;font-size:23px;font-weight:670;letter-spacing:-.07em}
+.coin.BTC{background:#a76c292a;color:#f3b668}.coin.ETH{background:#777fcd2a;color:#bec3f7}.coin.ZEC{background:#b49c352a;color:#e6d376}.coin.SOL{background:#80c8b32a;color:#8deac9}.coin.XRP{background:#8593b62b;color:#b9c9ed}.coin.AVAX{background:#c66d7027;color:#f69b9c}
+.signal-card{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:14px;width:100%;text-align:left}
+.signal-card .symbol{font-weight:730;font-size:15px;letter-spacing:-.025em}
+.signal-card .meta{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.signal-card .pnl{font-size:17px;font-weight:710;letter-spacing:-.035em;white-space:nowrap}
+.signal-card .status{font-size:12px;color:var(--muted);margin-top:5px;white-space:nowrap}
+.signal-card .bottomline{border-top:1px solid var(--line);padding-top:12px;margin-top:13px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.signal-card .bottomline .val{font-size:13px;font-weight:620;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.signal-card .bottomline .label{font-size:10px;color:var(--muted)}
+.signal-card .head-right{display:flex;flex-direction:column;align-items:flex-end}
+.arrow{color:var(--muted);width:16px;height:16px;flex:none}
+.bento-link{display:flex;align-items:center;gap:12px;text-align:left;width:100%}
+.bento-icon{display:grid;place-items:center;width:44px;height:44px;background:var(--panel2);border-radius:14px;color:var(--chart);flex:none}
+.bento-icon svg{width:23px;height:23px}
+.bento-link p{font-size:12px;color:var(--muted);margin-top:4px}
+.list-head{display:flex;align-items:center;gap:8px;margin-bottom:15px}
+.list-head .segment{flex:1}
+.icon-btn{height:46px;width:46px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--text);flex:none}
+.icon-btn svg{width:19px;height:19px}
+.group-label{font-size:12px;font-weight:620;color:var(--muted);margin:15px 0 8px}
+.tracker-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px;margin-bottom:16px}
+.tracker-summary .stat{flex:1}.tracker-summary .stat+.stat{border-left:1px solid var(--line);padding-left:16px}
+.tracker-summary .stat strong{font-size:24px;font-weight:690;display:block;margin-top:7px}
+.progress-row{display:flex;gap:4px;margin:12px 0 0}
+.progress-row span{height:5px;border-radius:5px;flex:1;background:var(--panel2)}
+.progress-row span.done{background:var(--green)}.progress-row span.stop{background:var(--red)}
+.progress-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
+.empty{text-align:center;padding:35px 20px;line-height:1.6;color:var(--muted)}
+.empty svg{margin:0 auto 12px;color:var(--dim);width:28px;height:28px}
+.empty h3{color:var(--text);margin-bottom:5px}
+.analytics-bars{height:168px;display:flex;gap:17px;align-items:stretch;padding:10px 0 0}
+.bar-item{height:100%;flex:1;display:grid;grid-template-rows:22px 1fr 17px;text-align:center;align-items:end;gap:6px;min-width:0}
+.bar-item .barval{font-size:10px;font-weight:640;white-space:nowrap}
+.bartrack{height:100%;position:relative;display:flex;justify-content:center}.bartrack:before{content:'';position:absolute;top:65%;left:-9px;right:-9px;height:1px;background:var(--line)}
+.bartrack i{position:absolute;display:block;width:60%;max-width:24px;border-radius:5px 5px 0 0;background:var(--green)}
+.bartrack i.neg{background:var(--red);border-radius:0 0 5px 5px}
+.bar-item .month{font-size:10px;color:var(--muted)}
+.distrib{height:9px;display:flex;border-radius:8px;overflow:hidden;gap:3px;margin:15px 0 10px}
+.distrib span{border-radius:5px}
+.profile-avatar{width:54px;height:54px;border-radius:19px;display:grid;place-items:center;font-size:23px;font-weight:720;background:var(--panel2);color:var(--muted)}
+.plan-panel{padding:19px}.plan-panel .price{font-size:29px;font-weight:710;margin:12px 0 5px}
+.settings-list{padding:0 15px}
+.setting{width:100%;min-height:62px;display:flex;gap:12px;align-items:center;text-align:left;border-bottom:1px solid var(--line)}
+.setting:last-child{border-bottom:0}
+.setting>.ico{color:var(--muted);width:20px;height:20px;flex:none}
+.setting-title{font-size:14px;font-weight:570}.setting-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.sheet-overlay{position:absolute;inset:0;display:none;background:rgba(5,6,9,.68);z-index:20;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .15s ease}
+.sheet-overlay.show{display:flex;opacity:1}
+.sheet{width:100%;max-height:calc(94% - var(--safe-top));min-height:180px;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;display:flex;flex-direction:column;box-shadow:var(--shadow);transform:translateY(0);animation:rise .23s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+@keyframes rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.handle-area{height:27px;display:grid;place-items:center;flex:none;touch-action:none;cursor:grab}
+.handle{height:4px;width:35px;background:var(--dim);opacity:.65;border-radius:6px}
+.sheet-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 17px 15px;scrollbar-width:none}
+.sheet-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 17px}
+.sheet-title h2{font-size:22px}
+.sheet-close{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:var(--panel2);color:var(--muted);flex:none}
+.sheet-close svg{width:17px;height:17px}
+.sheet-footer{display:flex;gap:9px;padding:10px 17px calc(12px + var(--safe-bottom));border-top:1px solid var(--line);background:var(--bg);flex:none}
+.sheet-footer button{flex:1}
+.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.level{padding:13px;background:var(--panel);border-radius:15px;border:1px solid var(--line)}
+.level .tag{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.level strong{font-size:17px;font-weight:650;display:block;margin-top:7px;letter-spacing:-.035em}
+.level .tag i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.chart-card{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:12px 9px 10px;overflow:hidden}
+.chart-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px;gap:8px}
+.chart-head .price{font-size:24px;font-weight:680;letter-spacing:-.055em}
+.chart-head .small{font-size:10px;color:var(--muted)}
+.tf{display:flex;gap:3px;background:var(--panel2);border-radius:9px;padding:3px}
+.tf button{padding:7px 8px;min-height:38px;font-size:10px;font-weight:650;color:var(--muted);border-radius:7px}
+.tf button.on{background:var(--bg);color:var(--text)}
+.chart-svg{width:100%;display:block;touch-action:pan-y;cursor:crosshair;outline:none}
+.chart-caption{margin-top:5px;display:flex;justify-content:space-between;padding:0 4px;font-size:10px;color:var(--muted)}
+.rule{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:15px;margin-top:10px}
+.rule .rline{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);line-height:1.55;margin-top:7px}
+.timeline{position:relative;display:grid;gap:15px;margin:13px 0 8px}
+.event{display:flex;align-items:flex-start;gap:11px;position:relative}
+.event:not(:last-child):after{content:"";position:absolute;left:5px;top:15px;height:calc(100% + 1px);border-left:1px solid var(--line)}
+.event-dot{width:11px;height:11px;background:var(--dim);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);border-radius:50%;flex:none;margin-top:3px;z-index:1}
+.event-dot.ok{background:var(--green)}.event-dot.bad{background:var(--red)}
+.event strong{font-size:13px;line-height:1.4;font-weight:600}.event .small{margin-top:3px;color:var(--muted)}
+.option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:49px;padding:12px 13px;background:var(--panel);border:1px solid var(--line);border-radius:14px;text-align:left;font-size:14px}
+.option.checked{border-color:var(--chart)}.option.checked .checkmark{color:var(--chart)}
+.checkmark{color:var(--muted);width:19px;height:19px;flex:none}
+.toggle{width:44px;height:25px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);padding:3px;display:flex;align-items:center;flex:none}
+.toggle:before{content:"";width:17px;height:17px;background:var(--muted);border-radius:50%;display:block;transition:transform .15s ease}
+.toggle.on{background:var(--accent);border-color:var(--accent)}.toggle.on:before{background:var(--ink);transform:translateX(19px)}
+.toast{position:absolute;left:24px;right:24px;bottom:calc(95px + var(--safe-bottom));z-index:30;background:var(--text);color:var(--bg);box-shadow:var(--shadow);border-radius:14px;padding:13px 16px;font-size:13px;font-weight:650;transform:translateY(18px);opacity:0;transition:.18s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.sheet-open .dock-wrap,.sheet-open .bottom-action{visibility:hidden}
+.divider{height:1px;background:var(--line);margin:12px 0}
+.text-link{display:block;color:var(--chart);min-height:42px;text-align:left;font-size:13px;font-weight:620}
+.payment-line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.payment-line:last-child{border:0}
+.legal{font-size:12px;line-height:1.65;color:var(--muted)}
+.statusbox{padding:15px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.status-dot{height:8px;width:8px;border-radius:50%;background:#d7ac62}
+.public-entry{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 15px}
+.public-entry button{min-height:56px;display:flex;align-items:center;gap:8px;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);font-size:13px;font-weight:650;line-height:1.28}
+.public-entry button svg{width:19px;height:19px;color:var(--chart);flex:none}
+.public-entry .demo-entry{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.public-entry button span{display:block;min-width:0}
+.public-entry small{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:3px}
+.jump-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.jump{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;min-height:102px}
+.jump svg{width:23px;height:23px;color:var(--chart)}.jump .j-title{font-size:15px;line-height:1.25;font-weight:670;letter-spacing:-.03em}.jump .j-sub{color:var(--muted);font-size:11px;line-height:1.35}
+.jump-count{display:inline-block;background:var(--accent);color:var(--ink);font-size:10px;border-radius:20px;padding:2px 6px;font-weight:720;margin-left:4px;vertical-align:1px}
+.pill-row{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{min-height:39px;padding:9px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12px;font-weight:650;color:var(--muted)}
+.chip.on{color:var(--ink);background:var(--accent);border-color:var(--accent)}
+.stat-note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:8px}
+.mini-stat{display:flex;flex-direction:column;gap:5px;padding:13px 10px;flex:1;min-width:0}
+.mini-stat strong{font-size:19px;font-weight:670;letter-spacing:-.04em}
+.mini-stat:first-child{padding-left:0}.mini-stat:last-child{padding-right:0}
+.mini-stat+.mini-stat{border-left:1px solid var(--line)}
+.metric-box{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.market-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.market-price{font-size:35px;font-weight:680;letter-spacing:-.06em;line-height:1.1;margin:7px 0}
+.gauge-track{height:9px;background:linear-gradient(90deg,#f78383 0%,#d1a26d 37%,#d2da75 67%,#73dba1 100%);border-radius:9px;position:relative;margin:16px 0 8px}
+.gauge-pin{position:absolute;top:-4px;transform:translateX(-50%);height:17px;width:5px;background:var(--text);border-radius:3px}
+.market-data-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.market-data-grid .card{padding:14px;min-height:94px}.market-data-grid .label{font-size:12px;color:var(--muted)}.market-data-grid .value{font-size:22px;letter-spacing:-.04em;font-weight:660;margin:8px 0 3px}
+.market-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:67px;gap:5px}
+.market-tile{border-radius:11px;padding:9px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;text-align:left;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.market-tile .num{font-size:14px;font-weight:670}.market-tile.large{grid-column:span 2;grid-row:span 2;padding:13px}.market-tile.large .num{font-size:23px}
+.market-tile.hi{background:color-mix(in srgb,var(--green) 15%,var(--panel));color:var(--green)}.market-tile.lo{background:color-mix(in srgb,var(--red) 15%,var(--panel));color:var(--red)}
+.market-tile b{color:var(--text);font-size:14px}.market-tile.large b{font-size:18px}
+.cal-card{padding:13px 11px}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.cal-head .icon-btn{width:42px;height:42px}.cal-head .prev svg{transform:rotate(180deg)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-weekday{text-align:center;color:var(--muted);font-size:11px;padding:0 0 7px}
+.cal-day{position:relative;min-width:0;height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid transparent;border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;line-height:1.1}
+.cal-day.plus{background:color-mix(in srgb,var(--green) 13%,var(--panel));color:var(--green)}.cal-day.minus{background:color-mix(in srgb,var(--red) 13%,var(--panel));color:var(--red)}
+.cal-day.sel{border:1.5px solid var(--chart);box-shadow:0 0 0 1px color-mix(in srgb,var(--chart) 16%,transparent)}
+.cal-day .cal-num{color:var(--text);font-weight:650}.cal-day .cal-result{font-size:9px;font-weight:670;white-space:nowrap;letter-spacing:-.04em}.cal-day:disabled{opacity:.35}
+.cal-legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 2px;color:var(--muted);font-size:10px}.cal-legend span{display:inline-flex;align-items:center;gap:4px}.cal-legend i{width:7px;height:7px;border-radius:2px}
+.signal-time{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;margin:9px 0 0}.signal-time svg{width:13px;height:13px}
+.target-list{display:grid;gap:8px;margin:12px 0}
+.target-item{display:flex;align-items:center;gap:10px;border-radius:14px;border:1px solid var(--line);padding:11px;background:var(--panel2);min-width:0}
+.target-icon{width:28px;height:28px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--muted);background:var(--panel)}
+.target-item.hit .target-icon{color:var(--green);background:color-mix(in srgb,var(--green) 13%,var(--panel))}
+.target-icon svg{width:16px;height:16px}.target-item .target-price{font-size:15px;font-weight:660;letter-spacing:-.035em}
+.target-item .target-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.target-state{font-size:11px;color:var(--muted);text-align:right}.target-item.hit .target-state{color:var(--green)}
+.stop-history{display:grid;gap:8px;margin-top:12px}.stop-change{padding:12px;background:var(--panel2);border-radius:12px}.stop-change .row{gap:7px}
+.stop-change strong{font-size:15px;font-weight:650}.stop-change .from{color:var(--muted);text-decoration:line-through}
+.stop-change .small{margin-top:5px}.stop-change .arrow{display:inline;width:16px;height:16px}
+.latency-plot{height:60px;margin:10px 0 5px}.latency-plot svg{width:100%;height:100%}.latency-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.latency-cells .level{padding:10px}.latency-cells strong{font-size:15px}
+.event-card{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:17px;display:flex;gap:12px;align-items:flex-start}
+.event-card .event-icon{width:35px;height:35px;border-radius:13px;display:grid;place-items:center;background:var(--panel2);color:var(--muted);flex:none}
+.event-card .event-icon svg{width:18px;height:18px}.event-card.new{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.event-card b{font-size:14px;font-weight:650;line-height:1.35;display:block}.event-card .small{margin-top:4px}.event-card .unread-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:7px}
+.public-foot{display:flex;gap:8px}.public-foot button{flex:1}.public-foot .secondary{min-height:53px}
+.public-hero{margin:0 0 14px;padding:17px;border-radius:21px;border:1px solid var(--line);background:var(--panel)}
+.public-hero .big{font-size:33px;letter-spacing:-.05em;line-height:1.1}
+.page-linkbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}.page-linkbar .grow{min-width:0}
+@media(max-width:350px){.cal-day{height:49px}.cal-grid{gap:3px}.cal-day .cal-result{font-size:8px}.market-map{gap:4px}.market-tile{padding:7px}.market-tile .num{font-size:12px}.jump .j-title{font-size:14px}.public-entry button{padding:10px 8px;font-size:12px}}
+@media(min-width:650px){body{display:grid;place-items:center;background:#090b0e}#app{height:min(900px,calc(100svh - 34px));height:min(900px,calc(100dvh - 34px));width:430px;border:1px solid #2b3038;border-radius:34px;box-shadow:0 20px 70px #000a}.screen{padding-left:20px;padding-right:20px}}
+@media(max-width:350px){.screen{padding-left:13px;padding-right:13px}.plan{padding:14px 12px}.plan-price{font-size:21px}.plan-perks{margin-left:30px}.signal-card{padding:12px}.coin{width:36px;height:36px}.tf button{padding:6px}.nav{font-size:9px}.hero .big{font-size:37px}.hero .segment button{padding:0 5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div id="app">
+ <main id="screen" class="screen"></main>
+ <div id="footer"></div>
+ <div id="overlay" class="sheet-overlay" aria-hidden="true">
+   <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+     <div class="handle-area" id="handle" aria-label="Потяните вниз для закрытия"><div class="handle"></div></div>
+     <div id="sheetBody" class="sheet-body"></div>
+     <div id="sheetFooter" class="sheet-footer"></div>
+   </div>
+ </div>
+ <div class="toast" id="toast" role="status"></div>
+</div>
+<script>
+'use strict';
+const ICONS={
+ home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>',
+ signals:'<path d="M3 12h3l3-7 4 14 3-7h5"/><path d="M3 4v2m18 12v2"/>',
+ tracker:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m6 15 4-4 3 2 5-6m-4 0h4v4"/>',
+ user:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+ chevron:'<path d="m9 18 6-6-6-6"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+ filter:'<path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="2" fill="var(--panel)"/><circle cx="15" cy="12" r="2" fill="var(--panel)"/>',
+ analytics:'<path d="M4 20V4m0 16h16M8 16v-4m4 4V8m4 8V5m4 11v-6"/>',
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+ wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 12h5m-4 3h4M7 6l9-3"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3-.8 2.4-2.3 1-2.3-.9-1.6 2.8 1.7 1.9v2.6L3 15.7l1.6 2.8 2.3-.9 2.3 1L10 21h4l.8-2.4 2.3-1 2.3.9 1.6-2.8-1.7-1.9v-2.6l1.7-1.9-1.6-2.8-2.3.9-2.3-1L14 3z"/>',
+ support:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 4 2c-1.5 1-1.5 2-1.5 2m0 3h.01"/>',
+ theme:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ shield:'<path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m8 12 3 3 5-6"/>',
+ expand:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+ rewind:'<path d="M3 12a9 9 0 1 1 3 7m-3-7V5m0 7h7"/>',
+ bolt:'<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>',
+ log:'<path d="M9 18H5V6h4m5 2 4 4-4 4m4-4H9"/>',
+ bars:'<path d="M6 4v16m6-10v10m6-14v14"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h.01m6 0h.01m-6 3h.01"/>',
+ market:'<path d="M3 17 9 10l4 4 8-8M15 6h6v6"/><path d="M3 21h18"/>',
+ activity:'<path d="M4 13h3l3-7 4 13 3-6h3"/><rect x="2" y="3" width="20" height="18" rx="4"/>',
+ bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>'
+};
+const ic=(k,cls='')=>'<svg class="'+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[k]||'')+'</svg>';
+const logo='<span class="logo"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M3 23 14 4l11 19H3Z" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M10 23 18.5 8.5M14 16.8h7.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span>';
+const plans=[
+ {id:1,title:'Start',price:1500,perks:['Базовые стратегии','Полный терминал']},
+ {id:2,title:'Pro',price:3000,perks:['Всё из Start','Доп. стратегии','Расширенная аналитика']},
+ {id:3,title:'Elite',price:5000,perks:['Все стратегии','Персональные фильтры','Приоритетная поддержка']}
+];
+const demoSignals=[
+ {id:'btc',coin:'BTC',glyph:'₿',side:'LONG',exchange:'Bybit',tf:'15m',strategy:'Trend',state:'active',status:'Активна',pnl:1.24,entry:68200,tp:[68950,69720,70500],sl:67610,price:69046,hit:1,be:true,time:'12:42',created:'Сегодня, 12:42',priv:1,reason:'В демо: структура восходящего тренда и подтверждение объёмом.',events:[['Сигнал опубликован','12:42',''],['Демо-вход активирован','12:49','ok'],['TP1 достигнут • 40% зафиксировано','13:07','ok'],['Условие безубытка выполнено','13:07','ok']]},
+ {id:'zec',coin:'ZEC',glyph:'Ⓩ',side:'SHORT',exchange:'Binance',tf:'15m',strategy:'Momentum',state:'active',status:'Активна',pnl:.68,entry:326.4,tp:[323.4,319.8,315.2],sl:331.1,price:324.18,hit:0,be:false,time:'12:19',created:'Сегодня, 12:19',priv:2,reason:'В демо: замедление импульса и возврат под уровень.',events:[['Сигнал опубликован','12:19',''],['Демо-вход активирован','12:26','ok']]},
+ {id:'eth',coin:'ETH',glyph:'Ξ',side:'LONG',exchange:'Bybit',tf:'1h',strategy:'Breakout',state:'waiting',status:'Ожидание',pnl:null,entry:3520,tp:[3560,3610,3665],sl:3485,price:3507,hit:0,be:false,time:'11:53',created:'Сегодня, 11:53',priv:1,reason:'В демо: ожидается тест условного уровня пробоя.',events:[['Сигнал опубликован','11:53',''],['Ожидание демо-активации','11:53','']]},
+ {id:'sol',coin:'SOL',glyph:'≋',side:'LONG',exchange:'Bybit',tf:'15m',strategy:'Trend',state:'closed',status:'TP3 достигнут',pnl:2.41,entry:142.6,tp:[143.8,145,146.04],sl:141.5,price:146.04,hit:3,be:true,time:'09:16',created:'Сегодня, 09:16',priv:1,reason:'Демонстрационная сделка полностью закрыта.',events:[['Сигнал опубликован','09:16',''],['Демо-вход активирован','09:22','ok'],['TP1 достигнут','10:10','ok'],['Безубыток','10:10','ok'],['TP2 достигнут','10:58','ok'],['TP3 • фиксация результата','11:40','ok']]},
+ {id:'xrp',coin:'XRP',glyph:'×',side:'SHORT',exchange:'Binance',tf:'5m',strategy:'Momentum',state:'closed',status:'Stop Loss',pnl:-.91,entry:.625,tp:[.621,.617,.613],sl:.6307,price:.6307,hit:0,be:false,time:'08:32',created:'Сегодня, 08:32',priv:2,reason:'Демонстрационная сделка закрыта по стопу.',events:[['Сигнал опубликован','08:32',''],['Демо-вход активирован','08:37','ok'],['Стоп сработал','09:05','bad']]},
+ {id:'eth2',coin:'ETH',glyph:'Ξ',side:'SHORT',exchange:'Bybit',tf:'1h',strategy:'Reversal',state:'closed',status:'Безубыток',pnl:0,entry:3541,tp:[3520,3490,3460],sl:3572,price:3541,hit:0,be:true,time:'17:28',created:'Вчера, 17:28',priv:3,reason:'Демонстрационная сделка завершена в безубытке.',events:[['Сигнал опубликован','17:28',''],['Демо-вход активирован','17:36','ok'],['Условие безубытка выполнено','18:10','ok'],['Закрыта в безубытке','19:02','']]}
+];
+// One deterministic fixture feeds statistics, calendar, tracker and details.
+const DEMO_TS=Date.parse('2026-12-29T14:30:00Z'), DAY=86400000;
+const demoDay='2026-12-29',strategyNames=['Trend','Breakout','Momentum','Reversal'];
+const dayKey=ms=>new Date(ms).toISOString().slice(0,10);
+const stamp=(day,t)=>Date.parse(day+'T'+t+':00Z');
+const fmtDay=ms=>new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(ms).replace(' г.','');
+const fmtTime=ms=>new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).format(ms);
+const dateTime=ms=>ms==null?'—':fmtDay(ms)+', '+fmtTime(ms)+' UTC';
+const riskPct=s=>Math.abs(s.entry-s.sl)/s.entry*100;
+const movePct=(s,price)=>(price-s.entry)/s.entry*100*(s.side==='LONG'?1:-1);
+const resultR=s=>s.modelPnl===null?null:s.modelPnl/riskPct(s);
+const round2=n=>Math.round(n*100)/100;
+function enrich(s,day=demoDay){
+ s.publishedAt=stamp(day,s.time);
+ s.activatedAt=s.state==='waiting'||s.state==='cancelled'?null:stamp(day,s.events[1]?.[1]||s.time);
+ s.endedAt=s.state==='closed'||s.state==='cancelled'?stamp(day,s.events.at(-1)[1]):null;
+ s.pricePnl=s.activatedAt===null?null:round2(movePct(s,s.price));
+ const shares=[.40,.35,.25],used=shares.slice(0,s.hit).reduce((a,b)=>a+b,0),fixed=s.tp.slice(0,s.hit).reduce((a,v,i)=>a+movePct(s,v)*shares[i],0);
+ s.modelPnl=s.activatedAt===null?null:fixed+(1-used)*movePct(s,s.price);
+ s.pnl=s.modelPnl===null?null:round2(s.modelPnl);
+ s.mfe=s.activatedAt===null?null:round2(Math.max(0,s.pricePnl,...s.tp.slice(0,s.hit).map(v=>movePct(s,v)))+((s.id==='btc'||s.id==='zec')?.19:.06));
+ s.mae=s.activatedAt===null?null:round2(s.status==='Stop Loss'?-riskPct(s):Math.min(0,s.pricePnl,-riskPct(s)*.42));
+ s.stopLog=[{value:s.sl,at:s.publishedAt,note:'Начальный стоп',from:null}];
+ if(s.be){const e=s.events.find(e=>/безубыт|Безубыт/i.test(e[0]))||s.events[2];s.stopLog.push({value:s.entry,at:stamp(day,e?.[1]||s.time),note:'Перенос в безубыток по событию движка',from:s.sl})}
+ s.events=s.events.map(e=>[...e,stamp(day,e[1])]);
+ s.cancelReason=s.state==='cancelled'?'Срок актуальности сигнала истёк до активации.':null;
+ return s
+}
+demoSignals.forEach(s=>enrich(s,s.id==='eth2'?'2026-12-28':demoDay));
+const instruments=[['BTC','₿',68140],['ETH','Ξ',3500],['ZEC','Ⓩ',326],['SOL','≋',143],['XRP','×',.626],['AVAX','A',37.2]];
+for(let i=1;i<=88;i++){
+ if(i%7===0||i===1||i%11===0)continue;
+ const date=dayKey(DEMO_TS-i*DAY),j=(i*5)%instruments.length,[coin,glyph,entry]=instruments[j];
+ const side=i%2?'LONG':'SHORT',dir=side==='LONG'?1:-1,st=strategyNames[i%4],priv=st==='Reversal'?3:st==='Momentum'?2:1;
+ const step=entry*(.006+(i%5)*.002),sl=entry-dir*step,tp=[1.05,1.8,2.7].map(x=>entry+dir*step*x);
+ const v=i===5?1:(i*7+Math.floor(i/4))%10,hit=v<3?0:v===3?0:v<6?1:v<8?2:3,isLoss=v<3,isBE=v===3,price=isLoss?sl:isBE?entry:tp[hit-1],be=!isLoss;
+ const h=7+i%9,t=String(h).padStart(2,'0')+':10',a=String(h).padStart(2,'0')+':18',b=String(h).padStart(2,'0')+':43',c=String(h+1).padStart(2,'0')+':12',end=String(h+2).padStart(2,'0')+':05';
+ let ev=[['Сигнал опубликован',t,''],['Демо-вход активирован',a,'ok']];
+ if(hit>0)ev.push(['TP1 достигнут',b,'ok']);
+ if(be)ev.push(['Условие безубытка выполнено',b,'ok']);
+ if(hit>1)ev.push(['TP2 достигнут',c,'ok']);
+ ev.push([isLoss?'Стоп сработал':isBE?'Закрыта в безубытке':'TP'+hit+' • фиксация результата',end,isLoss?'bad':'ok']);
+ demoSignals.push(enrich({id:'h'+i,coin,glyph,side,exchange:i%2?'Bybit':'Binance',tf:i%3===0?'1h':'15m',strategy:st,state:'closed',status:isLoss?'Stop Loss':isBE?'Безубыток':'TP'+hit+' достигнут',pnl:0,entry,tp,sl,price,hit,be,time:t,created:date+', '+t,priv,reason:'Синтетический пример стратегии '+st+'.',events:ev},date))
+}
+demoSignals.push(enrich({id:'cancel',coin:'AVAX',glyph:'A',side:'LONG',exchange:'Bybit',tf:'15m',strategy:'Breakout',state:'cancelled',status:'Отменён',pnl:null,entry:37.2,tp:[37.7,38.1,38.8],sl:36.7,price:37.04,hit:0,be:false,time:'10:02',created:'Сегодня, 10:02',priv:1,reason:'В демо: ожидание подтверждения условного пробоя.',events:[['Сигнал опубликован','10:02',''],['Отмена: срок действия истёк','12:02','bad']]},demoDay));
+demoSignals.sort((a,b)=>b.publishedAt-a.publishedAt);
+const state={page:'pricing',plan:2,subscription:null,period:'7D',signalTab:'all',trackerTab:'active',filter:{side:'all',exchange:'all'},draftFilter:null,theme:'dark',tf:'15m',detail:null,notification:{signals:true,updates:true,digest:false},favorites:new Set(),sheet:null,preview:false,statsTier:'all',statsStrategy:'all',historyResult:'all',historyLimit:12,signalLimit:12,trackerLimit:12,marketPeriod:'24h',calendarMonth:'2026-12',calendarDay:demoDay,readEvents:new Set(),eventLimit:12,eventFilter:'all',latencyScenario:'normal',origin:null,positions:{}};
+let lastFocus=null,toastTimer,dragStart=0;
+const children=['market','analytics','calendar','events'];
+const roots=['home','signals','tracker','profile','pricing'];
+const sectionLinks=[['market','market','Рынок','Market Radar'],['analytics','analytics','Аналитика','Аналитика'],['calendar','calendar','Календарь','Торговый календарь'],['events','bell','События','Центр событий']];
+const pageNames={pricing:'Тарифы',home:'Главная',signals:'Сигналы',tracker:'Трекер',analytics:'Аналитика',profile:'Профиль',public:'Статистика',market:'Market Radar',calendar:'Календарь',events:'События'};
+const isChild=p=>children.includes(p)||p==='public';
+let sheetFrames=[],historyDepth=0,historyKey=0,sequenceKey=0,pendingPop=null,traversing=false,restoring=false;
+const historySession='radar-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const historyEntries=new Map();
+let historyEnabled=!!(window.history&&typeof window.history.pushState==='function'&&typeof window.addEventListener==='function');
+
+const screen=document.querySelector('#screen'),footer=document.querySelector('#footer'),overlay=document.querySelector('#overlay'),sheetBody=document.querySelector('#sheetBody'),sheetFooter=document.querySelector('#sheetFooter');
+const ru=(n,d=0)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const fmtPrice=n=>ru(n,n<1?4:n<10?3:n<1000?2:0);
+const pct=n=>n===null?'—':(n>0?'+':n<0?'−':'')+ru(Math.abs(n),2)+'%';
+const pnlClass=n=>n===null||n===0?'muted':n>0?'positive':'negative';
+const planBy=id=>plans.find(p=>p.id===id);
+const getSignal=id=>demoSignals.find(s=>s.id===id);
+const currentPlan=()=>planBy(state.subscription||(state.preview?3:state.plan));
+const visibleSignals=()=>demoSignals.filter(s=>s.priv<=(state.preview?3:state.subscription||state.plan));
+const isPublic=()=>state.page==='public';
+const isTerminal=()=>!!state.subscription||state.preview;
+const available=()=>isPublic()?demoSignals:visibleSignals();
+const matchedByTier=(s,t)=>t==='all'||s.priv<=Number(t);
+const periodDays=p=>({'7D':7,'30D':30,'90D':90}[p]||90);
+const inPeriod=(s,p)=>s.endedAt>=Date.parse(dayKey(DEMO_TS-(periodDays(p)-1)*DAY)+'T00:00:00Z')&&s.endedAt<=DEMO_TS;
+const periodHistory=(data,p=state.period)=>data.filter(s=>(s.state==='closed'||s.state==='cancelled')&&inPeriod(s,p)).sort((a,b)=>b.endedAt-a.endedAt);
+const resultMatch=(s,r)=>r==='all'||r==='profit'&&s.pnl>0||r==='loss'&&s.pnl<0||r==='be'&&s.pnl===0||r==='cancelled'&&s.state==='cancelled';
+const statScope=()=>available().filter(s=>matchedByTier(s,state.statsTier)&&(state.statsStrategy==='all'||s.strategy===state.statsStrategy));
+const rLabel=v=>v==null?'—':(v>0?'+':v<0?'−':'')+ru(Math.abs(v),2)+'R';
+function statCalc(data,p=state.period){
+ const history=periodHistory(data,p),closed=history.filter(s=>s.state==='closed'),wins=closed.filter(s=>s.pnl>0),losses=closed.filter(s=>s.pnl<0),be=closed.filter(s=>s.pnl===0);
+ let run=0,peak=0,dd=0;const points=[0];[...closed].reverse().forEach(x=>{run+=resultR(x);peak=Math.max(peak,run);dd=Math.max(dd,peak-run);points.push(run)});
+ const gain=wins.reduce((a,x)=>a+resultR(x),0),loss=losses.reduce((a,x)=>a-resultR(x),0);
+ return{history,closed,wins,losses,be,cancelled:history.filter(s=>s.state==='cancelled'),win:closed.length?Math.round(wins.length/closed.length*100):null,pf:loss?gain/loss:null,total:closed.length,net:run,dd,points}
+}
+function duration(s){if(s.activatedAt===null)return 'Не активирован';let m=Math.max(0,Math.floor(((s.endedAt||DEMO_TS)-s.activatedAt)/60000));return (m>=1440?Math.floor(m/1440)+'д ':'')+(m>=60?Math.floor(m%1440/60)+'ч ':'')+(m%60)+'м'}
+function allEvents(){return visibleSignals().flatMap(s=>s.events.map((e,i)=>({s,e,id:s.id+'-'+i,kind:i===0?'signals':'updates'}))).sort((a,b)=>b.e[3]-a.e[3])}
+function unreadCount(){return allEvents().filter(x=>x.e[3]>=DEMO_TS-DAY&&!state.readEvents.has(x.id)).length}
+function backButton(label,act){if(isChild(state.page)&&['nav:home','nav:tracker'].includes(act))return '';return '<div style="margin-top:18px">'+action(label,act,'secondary')+'</div>'}
+function jump(icon,title,sub,act,count=0){return '<button class="jump" data-action="'+act+'">'+ic(icon)+'<span class="j-title">'+title+(count?'<span class="jump-count">'+count+'</span>':'')+'</span><span class="j-sub">'+sub+'</span></button>'}
+function chips(items,active,cmd){return '<div class="pill-row">'+items.map(([v,t])=>'<button class="chip '+(active===v?'on':'')+'" data-action="'+cmd+':'+v+'" aria-pressed="'+(active===v)+'">'+t+'</button>').join('')+'</div>'}
+function listMore(data,limit,cmd,mode='list'){return '<div class="stack">'+(data.length?data.slice(0,limit).map(s=>signalCard(s,mode)).join(''):'<div class="card empty">'+ic('search')+'<h3>Нет записей</h3>Измените фильтр или период.</div>')+'</div>'+(data.length>limit?'<div style="margin-top:12px">'+action('Показать ещё · '+(data.length-limit),'more:'+cmd,'secondary')+'</div>':'')}
+function statsNote(){return '<div class="note">'+ic('info')+'<span>Демо-выборка. Сумма R — сумма модельных результатов с долями фиксации в единицах начального риска; не доходность капитала. Win rate учитывает все закрытые сделки. Комиссии и funding не включены.</span></div>'}
+
+const tg=window.Telegram?.WebApp;
+if(tg){
+  tg.ready();
+  tg.expand();
+}
+
+function haptic(){try{tg?.HapticFeedback?.impactOccurred('light')}catch(e){}}
+function header(){return '<div class="top"><div class="brand">'+logo+'RADAR</div><div class="demo"><i></i> Демо-режим</div></div>'}
+function pageHead(title,sub){return '<div class="page-head"><h1>'+title+'</h1><p>'+sub+'</p></div>'}
+function action(text,act,cls='primary'){return '<button class="'+cls+'" data-action="'+act+'">'+text+'</button>'}
+function sec(title,link,act){return '<div class="section"><h2>'+title+'</h2>'+(link?'<button class="textbtn" data-action="'+act+'">'+link+ic('chevron')+'</button>':'')+'</div>'}
+function segment(items,active,key){return '<div class="segment">'+items.map(([id,label])=>'<button data-action="'+key+':'+id+'" class="'+(id===active?'on':'')+'" aria-pressed="'+(id===active)+'" '+(id==='saved'?'aria-label="Избранное"':'')+'>'+label+'</button>').join('')+'</div>'}
+function tag(t,c=''){return '<span class="pill '+c+'">'+t+'</span>'}
+function coin(s){return '<div class="coin '+s.coin+'">'+s.glyph+'</div>'}
+function sideTag(s){return '<span class="pill '+(s.side==='LONG'?'green':'red')+'">'+s.side+'</span>'}
+function dock(){const tabs=[['home','home','Главная'],['signals','signals','Сигналы'],['tracker','tracker','Трекер'],['profile','user','Профиль']];const child=children.includes(state.page);const active=child?(state.origin?.page||'home'):state.page;const context=child?'<nav class="context-dock" aria-label="Разделы терминала"><button class="context-btn ctx-back" data-action="back" aria-label="Назад в '+(pageNames[active]||'Главная')+'">'+ic('chevron','sheet-back-icon')+'<span>Назад</span></button>'+sectionLinks.map(([id,icon,label,full])=>'<button class="context-btn '+(id===state.page?'ctx-selected':'')+'" data-action="section:'+id+'" aria-label="'+full+'" '+(id===state.page?'aria-current="page"':'')+'>'+ic(icon)+'<span>'+label+'</span></button>').join('')+'</nav>':'';return '<div class="dock-wrap '+(child?'with-context':'')+'">'+context+'<nav class="dock" aria-label="Основная навигация">'+tabs.map(([page,icon,title])=>'<button data-action="nav:'+page+'" class="nav '+(active===page?'selected':'')+'" aria-label="'+title+'" '+(active===page?'aria-current="page"':'')+'>'+ic(icon)+(page==='signals'&&unreadCount()?'<span class="dot"></span>':'')+'<span>'+title+'</span></button>').join('')+'</nav></div>'}
+
+function planCards(selected){return '<div class="plan-list">'+plans.map(p=>'<button class="plan '+(selected===p.id?'chosen':'')+'" data-action="plan:'+p.id+'" aria-pressed="'+(selected===p.id)+'"><div class="plan-top"><span class="radio"></span><div class="grow"><div class="plan-tier">VIP '+p.id+'</div><div class="plan-title">'+p.title+'</div></div><div class="right"><div class="plan-price num">'+ru(p.price)+' ₽<br><small>за 30 дней</small></div></div></div><div class="plan-perks">'+p.perks.map(x=>'<span>'+ic('check')+x+'</span>').join('')+'</div></button>').join('')+'</div>'}
+function pricing(){return header()+'<div class="price-intro"><h1>Рынок.<br>Под контролем.</h1><p>Торговые сигналы алгоритма, сопровождение и статистика в одном терминале.</p></div><div class="public-entry"><button data-action="nav:public">'+ic('analytics')+'<span>Статистика<small>Открытая история</small></span></button><button class="demo-entry" data-action="demo">'+ic('home')+'<span>Попробовать демо<small>Без оплаты</small></span></button></div>'+planCards(state.plan)+'<div class="note">'+ic('info')+'<span>Любой тариф открывает терминал. Отличаются доступные стратегии. Здесь только демонстрация, реальных платежей и результатов нет.</span></div>'}
+
+function spark(points,label='Накопительная сумма R по демо-сделкам'){const vals=points.length>1?points:[0,0],lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(hi-lo,1),y=v=>66-(v-lo)/span*58;const line=vals.map((v,i)=>(i?'L':'M')+(i*320/(vals.length-1)).toFixed(2)+' '+y(v).toFixed(2)).join(' ');return '<svg viewBox="0 0 320 75" preserveAspectRatio="none" role="img" aria-label="'+label+'"><defs><linearGradient id="sparkFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--chart)" stop-opacity=".16"/><stop offset="1" stop-color="var(--chart)" stop-opacity="0"/></linearGradient></defs><path d="'+line+' L320 75 L0 75 Z" fill="url(#sparkFill)"/><path d="'+line+'" stroke="var(--chart)" stroke-width="1.8" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/><circle cx="320" cy="'+y(vals.at(-1))+'" r="3.1" fill="var(--chart)"/></svg>'}
+function summaryHero(st){return '<div class="hero"><div class="hero-top"><div class="overline">Сумма результатов · R</div>'+tag('Демо')+'</div><div class="big num '+pnlClass(st.net)+'">'+rLabel(st.net)+'</div><div class="small muted">'+st.total+' закрытых сигналов · без плеча</div><div class="hero-chart">'+spark(st.points)+'</div><div class="hero-foot"><span class="small muted">Накопительная сумма R</span>'+segment([['7D','7д'],['30D','30д'],['90D','90д']],state.period,'period')+'</div></div>'}
+
+function metric(label,value,sub,cls=''){return '<div class="card metric"><div class="label">'+label+'</div><div class="value num '+cls+'">'+value+'</div><div class="sub">'+sub+'</div></div>'}
+function signalCard(s,mode='list'){let tracker=mode==='tracker';const meta=s.exchange+' · '+s.tf;return '<button class="signal-card" data-action="detail:'+s.id+'" aria-label="'+s.coin+' USDT, '+s.side+', '+s.status+'"><div class="row">'+coin(s)+'<div class="grow"><div class="symbol">'+s.coin+'/USDT</div><div class="meta">'+sideTag(s)+'<span>'+meta+'</span></div></div><div class="head-right"><div class="pnl num '+pnlClass(s.pnl)+'">'+pct(s.pnl)+'</div><div class="status">'+s.status+'</div></div>'+ic('chevron','arrow')+'</div><div class="signal-time">'+ic('clock')+'Опубликован '+fmtDay(s.publishedAt)+' · '+fmtTime(s.publishedAt)+' UTC</div>'+(mode==='compact'?'':'<div class="bottomline"><div><div class="label">Вход</div><div class="val num">'+fmtPrice(s.entry)+'</div></div><div><div class="label">Тейк 1</div><div class="val num positive">'+fmtPrice(s.tp[0])+'</div></div><div><div class="label">Стоп</div><div class="val num negative">'+fmtPrice(s.be?s.entry:s.sl)+'</div></div></div>')+(tracker?'<div class="progress-row">'+[1,2,3].map(n=>'<span class="'+(s.hit>=n?'done':'')+'"></span>').join('')+'</div><div class="progress-labels"><span>Цели '+s.hit+'/3</span><span>'+duration(s)+'</span></div>':'')+'</button>'}
+
+function home(){const active=visibleSignals().filter(s=>s.state==='active'),count=visibleSignals().filter(s=>s.state==='waiting').length,st=statCalc(visibleSignals());return header()+pageHead('Обзор',state.preview?'Бесплатное демо · все стратегии':'Терминал · VIP '+currentPlan().id+' '+currentPlan().title)+summaryHero(st)+'<div class="grid2" style="margin-top:10px">'+metric('Активные сигналы',active.length,count+' в ожидании')+metric('Win rate',st.win===null?'—':st.win+'%','Демо · '+st.total+' закрытых')+'</div><div class="jump-grid">'+jump('market','Market Radar','Обзор рынка','nav:market')+jump('calendar','Календарь','Результаты по дням','nav:calendar')+jump('analytics','Аналитика','Тарифы и стратегии','nav:analytics')+jump('bell','События','История уведомлений','nav:events',unreadCount())+'</div>'+sec('В работе','Все','nav:tracker')+'<div class="stack">'+active.map(s=>signalCard(s,'compact')).join('')+'</div>'+sec('Данные')+'<button class="card bento-link" data-action="sheet:status"><span class="bento-icon">'+ic('activity')+'</span><span class="grow"><h3>Статус потока</h3><p>Биржи не подключены · демо задержки</p></span>'+ic('chevron','arrow')+'</button>'+statsNote()+(state.preview?backButton('Выбрать тариф','reset'):'')}
+
+function signals(){const vis=visibleSignals().filter(s=>state.signalTab==='all'||(state.signalTab==='fresh'?s.state==='waiting':state.signalTab==='active'?s.state==='active':state.favorites.has(s.id))).filter(s=>state.filter.side==='all'||s.side===state.filter.side).filter(s=>state.filter.exchange==='all'||s.exchange===state.filter.exchange);let filtered=state.filter.side!=='all'||state.filter.exchange!=='all';return header()+pageHead('Сигналы','Входы, уровни и уведомления движка.')+'<div class="list-head">'+segment([['all','Все'],['fresh','Новые'],['active','Активные'],['saved','★']],state.signalTab,'sigTab')+'<button class="icon-btn" data-action="sheet:filters" aria-label="Фильтры">'+ic('filter')+'</button></div>'+(filtered?'<div class="row between group-label"><span>Фильтр: '+[state.filter.side==='all'?'':state.filter.side,state.filter.exchange==='all'?'':state.filter.exchange].filter(Boolean).join(' · ')+'</span><button class="textbtn" data-action="clearfilter">Сбросить</button></div>':'')+'<div class="group-label">Доступные сигналы · '+vis.length+'</div>'+listMore(vis,state.signalLimit,'signals')+backButton('Центр событий','nav:events')}
+
+function tracker(){const closed=visibleSignals().filter(s=>s.state==='closed'),active=visibleSignals().filter(s=>s.state==='active');const data=visibleSignals().filter(s=>state.trackerTab==='active'?(s.state==='active'||s.state==='waiting'):(s.state==='closed'||s.state==='cancelled')).sort((a,b)=>(b.endedAt||b.publishedAt)-(a.endedAt||a.publishedAt));const result=state.trackerTab==='active'?active.reduce((a,s)=>a+s.pnl,0):closed.reduce((a,s)=>a+s.pnl,0);return header()+pageHead('Трекер','История сопровождения каждой сделки.')+'<div class="card tracker-summary"><div class="stat"><div class="small muted">'+(state.trackerTab==='active'?'Открыто':'Закрыто')+'</div><strong class="num">'+(state.trackerTab==='active'?active.length:closed.length)+'</strong></div><div class="stat"><div class="small muted">Сумма PNL · демо</div><strong class="num '+pnlClass(result)+'">'+pct(result)+'</strong></div></div>'+segment([['active','В работе'],['closed','История']],state.trackerTab,'trackTab')+'<div class="jump-grid">'+jump('calendar','Календарь','Дневные итоги','nav:calendar')+jump('bell','События','Сопровождение','nav:events',unreadCount())+'</div><div class="group-label">'+data.length+' '+(state.trackerTab==='active'?'в работе и ожидании':'завершено или отменено')+'</div>'+listMore(data,state.trackerLimit,'tracker','tracker')+'<div class="note">'+ic('info')+'<span>Сумма модельных PNL учитывает доли фиксации, но не является доходностью портфеля; без затрат исполнения. Отменённые сигналы показаны отдельно и не входят в PNL.</span></div>'}
+
+function analytics(){const data=statScope(),st=statCalc(data),tiers=[['all','Все'],['1','VIP 1'],['2','VIP 2'],['3','VIP 3']].filter(([v])=>v==='all'||isPublic()||Number(v)<=currentPlan().id),strategies=[['all','Все'],...strategyNames.map(x=>[x,x])];const filtered=st.history.filter(s=>resultMatch(s,state.historyResult));const parts=st.total?[st.wins.length/st.total*100,st.losses.length/st.total*100,st.be.length/st.total*100]:[0,0,0];return header()+pageHead(isPublic()?'Статистика движка':'Аналитика',isPublic()?'Доступна до оформления тарифа. Все значения — демонстрационные.':'Показатели по выбранному тарифу, стратегии и периоду.')+'<div class="group-label">Тариф · доступные стратегии</div>'+chips(tiers,state.statsTier,'statsTier')+'<div class="group-label">Стратегия</div>'+chips(strategies,state.statsStrategy,'statsStrategy')+summaryHero(st)+'<div class="grid2" style="margin-top:10px">'+metric('Win rate',st.win==null?'—':st.win+'%',st.wins.length+' из '+st.total+' закрытых')+metric('Profit factor',st.pf==null?'—':ru(st.pf,2),'Прибыль / потери в R')+metric('Закрытые сделки',String(st.total),st.cancelled.length+' отменено')+metric('Макс. просадка',st.total?rLabel(-st.dd):'—','По накопительной сумме R','negative')+'</div>'+sec('Распределение')+'<div class="card"><div class="row between"><span class="small muted">Прибыль / убыток / БУ</span><b class="num">'+st.wins.length+' / '+st.losses.length+' / '+st.be.length+'</b></div><div class="distrib"><span style="width:'+parts[0]+'%;background:var(--green)"></span><span style="width:'+parts[1]+'%;background:var(--red)"></span><span style="width:'+parts[2]+'%;background:var(--dim)"></span></div><div class="row between small"><span class="positive">Прибыль</span><span class="negative">Убыток</span><span class="muted">БУ</span></div></div>'+sec('По стратегиям')+'<div class="card settings-list">'+strategyNames.map(x=>{let a=statCalc(available().filter(s=>matchedByTier(s,state.statsTier)&&s.strategy===x));return '<button class="setting" data-action="statsStrategy:'+x+'">'+ic('bars','ico')+'<div class="grow"><div class="setting-title">'+x+'</div><div class="setting-sub">'+a.total+' закрытых · Win rate '+(a.win==null?'—':a.win+'%')+'</div></div><b class="num '+pnlClass(a.net)+'">'+rLabel(a.net)+'</b>'+ic('chevron','arrow')+'</button>'}).join('')+'</div>'+sec('История сигналов')+'<div class="small muted" style="margin:0 0 10px">Прибыльные, убыточные, БУ и отменённые записи — без исключения.</div>'+chips([['all','Все'],['profit','Плюс'],['loss','Минус'],['be','БУ'],['cancelled','Отмена']],state.historyResult,'historyResult')+'<div class="group-label">'+filtered.length+' записей</div>'+listMore(filtered,state.historyLimit,'history','tracker')+statsNote()+(isPublic()?'':backButton('Вернуться к обзору','nav:home'))}
+
+
+const markets=[
+ ['BTC','₿',69046,1.24,2.8],['ETH','Ξ',3507,-.86,-1.7],['SOL','≋',146.04,3.21,6.1],['ZEC','Ⓩ',324.18,-1.82,4.2],['XRP','×',.6307,-.43,-2.1],['AVAX','A',37.04,1.14,3.4],['BNB','B',622.4,.51,1.8],['DOGE','Ð',.0921,-2.31,-5.7],['LINK','L',16.38,1.77,2.9],['ADA','A',.512,0.42,-.8]
+];
+function market(){
+ const idx=state.marketPeriod==='24h'?3:4,up=markets.filter(x=>x[idx]>0).length,down=markets.length-up;
+ return header()+pageHead('Market Radar','Снимок рынка · 29 дек 2026, 14:30 UTC · демо')+'<div class="card"><div class="market-head"><div class="grow"><div class="small muted">Bitcoin · BTC/USDT</div><div class="market-price num">'+fmtPrice(markets[0][2])+' $</div><div class="positive num small">'+pct(markets[0][idx])+' · '+(state.marketPeriod==='24h'?'24ч':'7д')+'</div></div><div class="coin BTC">₿</div></div><div class="latency-plot">'+spark(state.marketPeriod==='24h'?[0,2,1,3,2,5,4,6,5,7,6,9,10]:[0,3,-2,1,-1,4,7,5,11,8,12,10,14],'Условная динамика BTC')+'</div><div class="row between"><span class="small muted">Условный график</span>'+segment([['24h','24ч'],['7d','7д']],state.marketPeriod,'marketPeriod')+'</div></div><div class="market-data-grid">'+[['Доминация BTC','57,4%','Доля капитализации'],['Открытый интерес','$36,2 млрд','BTC · фьючерсы'],['Funding BTC','+0,008%','Условная ставка'],['Объём рынка','$92,4 млрд','За 24 часа']].map(([l,v,sub])=>'<div class="card"><div class="label">'+l+'</div><div class="value num">'+v+'</div><div class="small muted">'+sub+'</div></div>').join('')+'</div>'+sec('Настроение рынка')+'<div class="card"><div class="row between"><div><div class="small muted">Fear &amp; Greed</div><div class="market-price num">54<span class="small muted"> / 100</span></div></div>'+tag('Нейтрально')+'</div><div class="gauge-track"><i class="gauge-pin" style="left:54%"></i></div><div class="row between small muted"><span>Страх</span><span>Жадность</span></div><div class="divider"></div><div class="row between small"><span class="positive">Растут '+up+'</span><span class="negative">Падают '+down+'</span></div><div class="distrib"><span style="width:'+(up/markets.length*100)+'%;background:var(--green)"></span><span style="width:'+(down/markets.length*100)+'%;background:var(--red)"></span></div></div>'+sec('Тепловая карта')+'<div class="market-map">'+markets.map((m,i)=>'<button data-action="marketCoin:'+m[0]+'" class="market-tile '+(i===0?'large ':'')+(m[idx]>=0?'hi':'lo')+'"><b>'+m[0]+'</b><span class="num">'+pct(m[idx])+'</span></button>').join('')+'</div>'+sec('Состояние данных')+'<button class="card bento-link" data-action="sheet:status"><span class="bento-icon">'+ic('activity')+'</span><span class="grow"><h3>Мониторинг задержки</h3><p>Реальные биржи не подключены</p></span>'+ic('chevron','arrow')+'</button><div class="note">'+ic('info')+'<span>Весь обзор — синтетический снимок, не актуальные котировки. Доля растущих считается по показанным 10 монетам.</span></div>'+backButton('Вернуться к обзору','nav:home')
+}
+function marketCoin(name){const m=markets.find(x=>x[0]===name);if(!m)return;openSheet('marketCoin',titleSheet(m[0]+'/USDT')+'<div class="card"><div class="row"><div class="coin '+m[0]+'">'+m[1]+'</div><div><div class="small muted">Демо-цена</div><div class="market-price num">'+fmtPrice(m[2])+' $</div></div></div><div class="grid2" style="margin-top:12px">'+level('За 24ч',pct(m[3]),pnlClass(m[3]))+level('За 7д',pct(m[4]),pnlClass(m[4]))+'</div><div class="note">'+ic('info')+'<span>Условная котировка для макета. Источник биржевых данных ещё не подключён.</span></div></div>',action('Закрыть','close'))}
+function monthMove(delta){const [y,m]=state.calendarMonth.split('-').map(Number),d=new Date(Date.UTC(y,m-1+delta,1));const key=dayKey(+d).slice(0,7);if(key<'2026-10'||key>'2026-12')return;state.calendarMonth=key;state.calendarDay=key===demoDay.slice(0,7)?demoDay:key+'-01';render(false)}
+function calendar(){
+ const [y,m]=state.calendarMonth.split('-').map(Number),start=Date.UTC(y,m-1,1),offset=(new Date(start).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
+ const scope=visibleSignals().filter(s=>s.state==='closed'||s.state==='cancelled'),byDay=new Map();scope.forEach(s=>{const key=dayKey(s.endedAt);if(!byDay.has(key))byDay.set(key,[]);byDay.get(key).push(s)});
+ const monthRecords=scope.filter(s=>dayKey(s.endedAt).startsWith(state.calendarMonth)),net=monthRecords.filter(s=>s.pnl!==null).reduce((a,s)=>a+s.pnl,0);
+ const selected=(byDay.get(state.calendarDay)||[]).sort((a,b)=>b.endedAt-a.endedAt),selectedClosed=selected.filter(s=>s.state==='closed'),sum=selectedClosed.reduce((a,s)=>a+s.pnl,0);
+ const title=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(start).replace(' г.','');
+ return header()+pageHead('Торговый календарь','Закрытые сигналы по UTC. Демо-история.')+'<div class="card cal-card"><div class="cal-head"><button class="icon-btn prev" aria-label="Предыдущий месяц" data-action="calMove:-1" '+(state.calendarMonth<='2026-10'?'disabled':'')+'>'+ic('chevron')+'</button><h3 style="text-transform:capitalize">'+title+'</h3><button class="icon-btn" aria-label="Следующий месяц" data-action="calMove:1" '+(state.calendarMonth>='2026-12'?'disabled':'')+'>'+ic('chevron')+'</button></div><div class="cal-grid">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>'<div class="cal-weekday">'+x+'</div>').join('')+Array(offset).fill('<div></div>').join('')+Array.from({length:days},(_,i)=>{const d=i+1,key=state.calendarMonth+'-'+String(d).padStart(2,'0'),arr=(byDay.get(key)||[]).filter(s=>s.pnl!==null),v=arr.reduce((a,s)=>a+s.pnl,0),label=arr.length?(v>0?'+':v<0?'−':'')+ru(Math.abs(v),1)+'%':'—';return '<button class="cal-day '+(arr.length?v>0?'plus':v<0?'minus':'':'')+' '+(state.calendarDay===key?'sel':'')+'" data-action="calDay:'+key+'" aria-pressed="'+(state.calendarDay===key)+'" aria-label="'+fmtDay(Date.parse(key+'T00:00:00Z'))+', '+(arr.length?arr.length+' закрытых, '+label:'нет закрытых сделок')+'" '+(key>demoDay?'disabled':'')+'><span class="cal-num">'+d+'</span><span class="cal-result">'+label+'</span></button>'}).join('')+'</div><div class="cal-legend"><span><i style="background:var(--green)"></i>Плюс</span><span><i style="background:var(--red)"></i>Минус</span><span><i style="background:var(--dim)"></i>БУ / нет сделок</span></div><div class="divider"></div><div class="row between"><span class="small muted">Сумма PNL за месяц · демо</span><b class="num '+pnlClass(net)+'">'+pct(net)+'</b></div></div>'+sec(fmtDay(Date.parse(state.calendarDay+'T00:00:00Z')))+'<div class="card row"><div class="mini-stat"><span class="small muted">Закрыто</span><strong class="num">'+selectedClosed.length+'</strong></div><div class="mini-stat"><span class="small muted">Сумма PNL</span><strong class="num '+pnlClass(sum)+'">'+(selectedClosed.length?pct(sum):'—')+'</strong></div><div class="mini-stat"><span class="small muted">Отменено</span><strong class="num">'+selected.filter(s=>s.state==='cancelled').length+'</strong></div></div><div class="group-label">Сигналы дня</div>'+listMore(selected,100,'calendar','tracker')+'<div class="note">'+ic('info')+'<span>Цвет дня зависит от суммы модельных PNL с долями фиксации; это не доходность портфеля. Нажмите на дату, чтобы открыть сделки.</span></div>'+backButton('Вернуться в трекер','nav:tracker')
+}
+function eventsPage(){const all=allEvents(),visible=all.filter(x=>state.eventFilter==='all'||state.eventFilter==='unread'&&!state.readEvents.has(x.id)&&x.e[3]>=DEMO_TS-DAY||state.eventFilter===x.kind);return header()+pageHead('События','Уведомления движка · демонстрационный журнал.')+'<div class="card row between"><div><h3>'+unreadCount()+' новых событий</h3><p class="small muted" style="margin-top:5px">За последние 24 часа демо-снимка</p></div><button class="textbtn" data-action="readAll">Прочитать все</button></div><div class="group-label">Фильтр</div>'+chips([['all','Все'],['unread','Новые'],['signals','Сигналы'],['updates','Сопровождение']],state.eventFilter,'eventFilter')+'<div class="stack">'+(visible.length?visible.slice(0,state.eventLimit).map(x=>{const unread=x.e[3]>=DEMO_TS-DAY&&!state.readEvents.has(x.id);return '<button class="event-card '+(unread?'new':'')+'" data-action="event:'+x.id+'"><span class="event-icon">'+ic(x.kind==='signals'?'signals':x.e[2]==='bad'?'shield':'activity')+'</span><span class="grow"><b>'+x.s.coin+'/USDT · '+x.e[0]+'</b><span class="small muted">'+dateTime(x.e[3])+'</span></span>'+(unread?'<i class="unread-dot" aria-label="Новое"></i>':'')+ic('chevron','arrow')+'</button>'}).join(''):'<div class="card empty">'+ic('bell')+'<h3>Нет событий</h3>Выберите другой фильтр.</div>')+'</div>'+(visible.length>state.eventLimit?'<div style="margin-top:12px">'+action('Показать ещё','more:events','secondary')+'</div>':'')+backButton('Настройки уведомлений','sheet:notifications')+'<div class="note">'+ic('info')+'<span>Уведомления в Telegram пока не отправляются. События сформированы из той же демонстрационной истории сделок.</span></div>'
+}
+
+function setting(icon,title,sub,act){return '<button class="setting" data-action="'+act+'">'+ic(icon,'ico')+'<div class="grow"><div class="setting-title">'+title+'</div><div class="setting-sub">'+sub+'</div></div>'+ic('chevron','arrow')+'</button>'}
+function profile(){let p=currentPlan();return header()+pageHead('Профиль','Подписка и настройки терминала.')+'<div class="card row"><div class="profile-avatar">R</div><div class="grow"><h3>Демо-пользователь</h3><div class="small muted" style="margin-top:4px">'+(tg?.initData?'Открыто в Telegram · демо':'Демо в браузере')+'</div></div>'+tag(state.preview?'ДЕМО':'VIP '+p.id,'active')+'</div>'+sec('Подписка')+'<div class="card plan-panel"><div class="row between"><h3>'+(state.preview?'Бесплатное демо':'VIP '+p.id+' · '+p.title)+'</h3>'+tag('Демо-доступ','green')+'</div><div class="price num">'+(state.preview?'0 ₽':ru(p.price)+' ₽ <span class="small muted">/ 30 дней</span>')+'</div><p class="small muted" style="margin:0 0 15px">Реальная подписка не оформлена.</p>'+action('Управлять тарифом','sheet:subscription')+'</div>'+sec('Настройки')+'<div class="card settings-list">'+setting('bell','Центр событий','Журнал сопровождения','nav:events')+setting('settings','Уведомления','Настройки доставки','sheet:notifications')+setting('theme','Оформление',state.theme==='dark'?'Тёмная тема':'Светлая тема','sheet:theme')+setting('wallet','Платежи','История подписки','sheet:payments')+setting('support','Помощь','Вопросы и правила','sheet:support')+setting('shield','Статус данных','Демо · биржи не подключены','sheet:status')+'</div><div style="margin-top:16px">'+action('Вернуться к выбору тарифа','reset','secondary')+'</div>'}
+function render(resetScroll=true){let pos=screen.scrollTop;const child=children.includes(state.page);screen.className='screen '+(state.page==='pricing'?'pricing':child?'child-screen':'');let funcs={pricing,home,signals,tracker,analytics,profile,public:analytics,market,calendar,events:eventsPage};screen.innerHTML=funcs[state.page]();if(state.page==='pricing'){footer.innerHTML='<div class="bottom-action">'+action('Продолжить · '+ru(planBy(state.plan).price)+' ₽','sheet:pay')+'<div class="subaction">Оплата пока недоступна</div></div>'}else if(state.page==='public'){footer.innerHTML='<div class="bottom-action"><div class="public-foot">'+action(ic('chevron','sheet-back-icon')+' Тарифы','back','secondary')+action('Открыть демо','demo')+'</div><div class="subaction">Демонстрационные данные</div></div>'}else footer.innerHTML=dock();screen.scrollTop=resetScroll?0:pos;document.title='RADAR — '+(pageNames[state.page]||'Терминал');document.querySelector('#app').classList.toggle('app-has-context',child);syncTelegramBack();}
+
+function titleSheet(title){return '<div class="sheet-title"><h2 id="sheetTitle">'+title+'</h2><button class="sheet-close" data-action="close" aria-label="Закрыть">'+ic('close')+'</button></div>'}
+
+function openSheet(type,body,foot=''){
+ const previous=state.sheet;
+ const newLayer=!previous||previous!==type;
+ if(newLayer){
+  saveHistory();
+  if(previous)sheetFrames.push(captureSheet());
+  else lastFocus=document.activeElement;
+ }
+ state.sheet=type;sheetBody.innerHTML=body;sheetFooter.innerHTML=foot;sheetFooter.style.display=foot?'flex':'none';overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');screen.inert=true;footer.inert=true;document.querySelector('#app').classList.add('sheet-open');sheetBody.scrollTop=0;
+ updateSheetBack();
+ if(newLayer)pushHistory();else saveHistory();
+ if(newLayer)setTimeout(()=>{if(state.sheet===type)sheetBody.querySelector('.sheet-close')?.focus({preventScroll:true})},20);
+ syncTelegramBack();
+}
+
+function refreshSheet(type,body,foot){let y=sheetBody.scrollTop;openSheet(type,body,foot);sheetBody.scrollTop=y;saveHistory()}
+
+function closeSheet(){if(!state.sheet)return;goBack()}
+
+
+function captureSheet(){
+ if(!state.sheet)return null;
+ return{type:state.sheet,body:sheetBody.innerHTML,foot:sheetFooter.innerHTML,scroll:sheetBody.scrollTop,detail:state.detail,tf:state.tf,filterDraft:state.draftFilter?{...state.draftFilter}:null}
+}
+function updateSheetBack(){
+ const b=sheetBody.querySelector('.sheet-close');
+ if(!b)return;
+ if(sheetFrames.length){b.setAttribute('aria-label','Назад к предыдущему окну');b.innerHTML=ic('chevron','sheet-back-icon')}
+ else{b.setAttribute('aria-label','Закрыть');b.innerHTML=ic('close')}
+}
+function showFrame(frame){
+ if(!frame)return;
+ state.sheet=frame.type;state.detail=frame.detail;state.tf=frame.tf;state.draftFilter=frame.filterDraft?{...frame.filterDraft}:null;
+ sheetBody.innerHTML=frame.body;sheetFooter.innerHTML=frame.foot;sheetFooter.style.display=frame.foot?'flex':'none';
+ overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');screen.inert=true;footer.inert=true;document.querySelector('#app').classList.add('sheet-open');
+ updateSheetBack();sheetBody.scrollTop=frame.scroll||0;
+ if(frame.type==='detail'&&getSignal(frame.detail)){const mount=sheetBody.querySelector('#chartMount');if(mount){mount.innerHTML=candles(getSignal(frame.detail));chartBind()}}
+ sheetBody.querySelector('.sheet-close')?.focus({preventScroll:true});
+ syncTelegramBack();
+}
+function dismissSheets(restoreFocus=true){
+ state.sheet=null;state.detail=null;state.draftFilter=null;sheetFrames=[];
+ overlay.classList.remove('show');overlay.setAttribute('aria-hidden','true');screen.inert=false;footer.inert=false;document.querySelector('#app').classList.remove('sheet-open');
+ if(restoreFocus&&lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
+ lastFocus=null;syncTelegramBack();
+}
+function savePosition(){state.positions[state.page]=screen.scrollTop}
+function pageOrigin(){return state.origin?{...state.origin}:null}
+function captureHistory(){
+ return{page:state.page,origin:pageOrigin(),scroll:screen.scrollTop,frames:[...sheetFrames,...(state.sheet?[captureSheet()]:[])],focusAction:document.activeElement?.dataset?.action||null}
+}
+function marker(){return{radar:historySession,key:historyKey,depth:historyDepth}}
+function saveHistory(){if(historyEnabled&&!restoring)historyEntries.set(historyKey,captureHistory())}
+function initializeHistory(){
+ if(!historyEnabled)return;
+ try{window.history.replaceState(marker(),'');historyEntries.set(historyKey,captureHistory());window.addEventListener('popstate',onPopState)}
+ catch(e){historyEnabled=false}
+}
+function pushHistory(){
+ if(!historyEnabled||restoring)return;
+ historyDepth++;
+ historyKey=++sequenceKey;historyEntries.set(historyKey,captureHistory());
+ try{window.history.pushState(marker(),'')}catch(e){historyEnabled=false}
+}
+function replaceHistory(){
+ if(!historyEnabled||restoring)return;
+ historyEntries.set(historyKey,captureHistory());
+ try{window.history.replaceState(marker(),'')}catch(e){historyEnabled=false}
+}
+function focusAction(actionKey){
+ if(!actionKey)return;const b=[...screen.querySelectorAll('[data-action]')].find(x=>x.dataset.action===actionKey)||[...footer.querySelectorAll('[data-action]')].find(x=>x.dataset.action===actionKey);b?.focus({preventScroll:true});
+}
+function restoreSnapshot(snap){
+ if(!snap)return;
+ savePosition();const currentPage=state.page,fromChild=state.origin&&state.page!==snap.page?{...state.origin}:null;
+ // A sheet close on the same screen must retain current scroll and filters.
+ const samePage=currentPage===snap.page;
+ const oldScroll=screen.scrollTop;
+ const oldFocus=lastFocus;
+ dismissSheets(false);
+ state.page=snap.page;state.origin=snap.origin?{...snap.origin}:null;
+ if(state.page!=='pricing'&&state.page!=='public'&&!isTerminal()){state.page='pricing';state.origin=null;snap={...snap,frames:[]}}
+ if(!samePage){render();screen.scrollTop=fromChild&&fromChild.page===state.page?fromChild.scroll:(state.positions[state.page]??snap.scroll??0)}
+ else{render(false);screen.scrollTop=oldScroll}
+ const fs=snap.frames||[];
+ if(fs.length){sheetFrames=fs.slice(0,-1).map(x=>({...x}));showFrame(fs.at(-1))}
+ else if(oldFocus?.isConnected)oldFocus.focus({preventScroll:true});
+ else if(fromChild?.page===state.page)focusAction(fromChild.focusAction);
+ else focusAction(snap.focusAction);
+ syncTelegramBack();
+}
+function onPopState(e){
+ if(!historyEnabled||e.state?.radar!==historySession)return;
+ const target=e.state,after=pendingPop;pendingPop=null;traversing=false;
+ // Snapshot the state being left: browser Forward can restore the same child/overlay.
+ saveHistory();
+ historyKey=target.key;historyDepth=target.depth;
+ restoring=true;
+ try{
+  if(after){dismissSheets(false);state.origin=null;after()}
+  else restoreSnapshot(historyEntries.get(historyKey));
+ }finally{restoring=false;saveHistory();syncTelegramBack()}
+ if(after)replaceHistory();
+}
+function requestPop(n,after=null){
+ if(!historyEnabled||historyDepth<n||n<1)return false;
+ if(traversing)return true;
+ traversing=true;pendingPop=after||null;
+ try{window.history.go(-n);return true}catch(e){pendingPop=null;traversing=false;historyEnabled=false;return false}
+}
+function localBack(){
+ savePosition();
+ if(state.sheet){
+  if(sheetFrames.length){const frame=sheetFrames.pop();showFrame(frame)}
+  else dismissSheets();
+  syncTelegramBack();return;
+ }
+ if(state.origin){const origin={...state.origin};state.origin=null;state.page=origin.page;render();screen.scrollTop=origin.scroll||0;focusAction(origin.focusAction);syncTelegramBack()}
+ else if(state.page==='public'){state.page='pricing';render();screen.scrollTop=state.positions.pricing||0}
+}
+function goBack(){
+ if(!state.sheet&&!state.origin&&state.page!=='public')return;
+ if(requestPop(1))return;localBack();replaceHistory()
+}
+function syncTelegramBack(){
+ try{if(tg?.BackButton){if(state.sheet||state.origin||state.page==='public')tg.BackButton.show();else tg.BackButton.hide()}}catch(e){}
+}
+function resetNavigationPositions(){state.positions={};state.historyLimit=12;state.signalLimit=12;state.trackerLimit=12;state.statsTier='all';state.statsStrategy='all';state.historyResult='all'}
+function setPage(p,restore=true){
+ state.page=p;render();if(restore)screen.scrollTop=state.positions[p]||0;replaceHistory()
+}
+
+function toast(msg){const el=document.querySelector('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2100)}
+function paySheet(){const p=planBy(state.plan);openSheet('pay',titleSheet('Тариф VIP '+p.id)+'<div class="note">'+ic('info')+'<span>Оплата пока недоступна. Для знакомства откройте бесплатное демо. Подписка не активируется.</span></div>',action('Закрыть','close'))}
+function rr(s){return Math.abs((s.tp[0]-s.entry)/(s.entry-s.sl)).toFixed(2).replace('.',',')}
+function chartHTML(s){return '<div class="chart-card"><div class="chart-head"><div><div class="small">Условная цена · USDT</div><div class="price num">'+fmtPrice(s.price)+'</div></div><div class="tf">'+['5m','15m','1h','4h'].map(tf=>'<button class="'+(state.tf===tf?'on':'')+'" data-action="tf:'+tf+'" aria-pressed="'+(state.tf===tf)+'">'+tf+'</button>').join('')+'</div></div><div id="chartMount">'+candles(s)+'</div><div class="chart-caption"><span>Демо · синтетические свечи</span><span>Нажмите на свечу</span></div></div>'}
+function candles(s){
+ const W=340,H=198,plot=260,top=10,bottom=167;
+ const base=s.entry,dir=s.side==='LONG'?1:-1;const extremePrice=s.mfe===null?[]:[base*(1+dir*s.mfe/100),base*(1+dir*s.mae/100)];const range=Math.max(...[s.sl,...s.tp,s.price,...extremePrice].map(x=>Math.abs(x-base)))*1.17;
+ const lo=base-range,hi=base+range;const Y=x=>top+(hi-x)/(hi-lo)*(bottom-top);
+ const seed=String(s.id+state.tf).split('').reduce((a,c)=>a+c.charCodeAt(0),0);let q=seed;const rand=()=>{q=(q*1664525+1013904223)>>>0;return q/4294967296};
+ const n=20, target=s.price, start=base-dir*range*.37;const bounded=x=>extremePrice.length?Math.max(Math.min(...extremePrice),Math.min(Math.max(...extremePrice),x)):x;let prev=bounded(start);const cs=[];
+ for(let i=0;i<n;i++){let t=(i+1)/n;let close=start+(target-start)*t+Math.sin(i*1.7)*range*.10+(rand()-.5)*range*.16;close=bounded(close);if(i===n-1)close=target;let open=prev;let high=Math.max(open,close,bounded(Math.max(open,close)+range*(.03+rand()*.05))),low=Math.min(open,close,bounded(Math.min(open,close)-range*(.03+rand()*.05)));if(extremePrice.length&&i===5)low=Math.min(...extremePrice,low);if(extremePrice.length&&i===12)high=Math.max(...extremePrice,high);cs.push({open,close,high,low});prev=close}
+ let g='<svg class="chart-svg" id="tradeChart" viewBox="0 0 '+W+' '+H+'" tabindex="0" role="img" aria-label="Синтетический свечной график с точкой входа, уровнями тейк-профита и стопа"><rect width="'+W+'" height="'+H+'" fill="transparent"/>';
+ for(let i=0;i<5;i++){let y=top+i*(bottom-top)/4;g+='<line x1="0" y1="'+y+'" x2="'+plot+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'}
+ for(let i=0;i<5;i++){let x=i*(plot/4);g+='<line x1="'+x+'" y1="'+top+'" x2="'+x+'" y2="'+bottom+'" stroke="var(--line)" stroke-width=".8" opacity=".7"/>'}
+ const gainY=Y(s.tp.at(-1)),entryY=Y(s.entry),lossY=Y(s.sl);g+='<rect x="0" y="'+Math.min(gainY,entryY)+'" width="'+plot+'" height="'+Math.abs(gainY-entryY)+'" fill="var(--green)" opacity=".055"/><rect x="0" y="'+Math.min(lossY,entryY)+'" width="'+plot+'" height="'+Math.abs(lossY-entryY)+'" fill="var(--red)" opacity=".055"/>';
+ cs.forEach((c,i)=>{const x=8+i*12.6,col=c.close>=c.open?'var(--green)':'var(--red)';g+='<g><line x1="'+x+'" y1="'+Y(c.high)+'" x2="'+x+'" y2="'+Y(c.low)+'" stroke="'+col+'" stroke-width="1.15"/><rect x="'+(x-3.4)+'" y="'+Math.min(Y(c.open),Y(c.close))+'" width="6.8" height="'+Math.max(1.7,Math.abs(Y(c.close)-Y(c.open)))+'" rx=".9" fill="'+col+'"/></g>'});
+ let levels=[{v:s.tp[2],t:'TP3',c:'var(--green)'},{v:s.tp[1],t:'TP2',c:'var(--green)'},{v:s.tp[0],t:'TP1',c:'var(--green)'},{v:s.entry,t:s.be?'ВХ / БУ':'ВХОД',c:'#8bb8ff'},{v:s.sl,t:s.be?'SL нач.':'SL',c:'var(--red)'}].sort((a,b)=>Y(a.v)-Y(b.v));let py=0;
+ levels.forEach(l=>{let y=Y(l.v),ly=Math.max(y,py+17);py=ly;g+='<line x1="0" x2="'+plot+'" y1="'+y+'" y2="'+y+'" stroke="'+l.c+'" stroke-dasharray="4 3" stroke-width="1" opacity=".9"/><path d="M'+plot+' '+y+' L'+(plot+6)+' '+ly+'" stroke="'+l.c+'" fill="none" stroke-width=".8"/><rect x="'+(plot+6)+'" y="'+(ly-8)+'" width="74" height="16" rx="3" fill="var(--panel2)"/><text x="'+(plot+10)+'" y="'+(ly+1)+'" dominant-baseline="middle" fill="'+l.c+'" font-size="8.5" font-weight="600">'+l.t+' '+fmtPrice(l.v)+'</text>'});
+ const barMinutes=({'5m':5,'15m':15,'1h':60,'4h':240})[state.tf],endAt=s.endedAt||DEMO_TS;const times=[18,12,6,0].map(n=>{const d=endAt-n*barMinutes*60000;return state.tf==='4h'?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'}).format(d):fmtTime(d)});
+ times.forEach((t,i)=>g+='<text x="'+(i*75+3)+'" y="188" fill="var(--muted)" font-size="8.7">'+t+'</text>');
+ g+='<g id="crosshair" visibility="hidden"><line id="crossline" x1="0" y1="'+top+'" x2="0" y2="'+bottom+'" stroke="var(--text)" stroke-width=".8" stroke-dasharray="3 3"/><rect x="4" y="1" width="154" height="18" rx="5" fill="var(--panel2)"/><text id="crosslabel" x="9" y="13" fill="var(--text)" font-size="9"></text></g></svg>';
+ window._chartData={cs,plot};return g;
+}
+function chartBind(){const el=document.querySelector('#tradeChart');if(!el)return;const choose=i=>{const c=window._chartData.cs[i];if(!c)return;let x=8+i*12.6;el.querySelector('#crosshair').setAttribute('visibility','visible');el.querySelector('#crossline').setAttribute('x1',x);el.querySelector('#crossline').setAttribute('x2',x);el.querySelector('#crosslabel').textContent='O '+fmtPrice(c.open)+'  C '+fmtPrice(c.close);el.dataset.index=i};el.addEventListener('pointerdown',e=>{let r=el.getBoundingClientRect();choose(Math.max(0,Math.min(19,Math.round(((e.clientX-r.left)/r.width*340-8)/12.6))))});el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();choose(Math.max(0,Math.min(19,Number(el.dataset.index||0)+(e.key==='ArrowRight'?1:-1))))}})}
+function level(label,val,cls=''){return '<div class="level"><div class="tag '+cls+'"><i></i>'+label+'</div><strong class="num '+cls+'">'+val+'</strong></div>'}
+function detail(s,refresh=false){if(!s)return;state.detail=s.id;const entered=s.activatedAt!==null, risk=riskPct(s),actual=resultR(s),planned=s.tp.map(v=>Math.abs(v-s.entry)/Math.abs(s.entry-s.sl)),alloc=[40,35,25],maxR=planned.reduce((a,v,i)=>a+v*alloc[i]/100,0);
+ const targets='<div class="rule"><div class="row between"><h3>Достижение целей</h3>'+tag(s.hit+'/3',s.hit?'green':'')+'</div><div class="progress-row">'+[1,2,3].map(n=>'<span class="'+(s.hit>=n?'done':'')+'"></span>').join('')+'</div><div class="target-list">'+s.tp.map((v,i)=>{const achieved=s.hit>i;const hitEvent=s.events.find(e=>e[0].includes('TP'+(i+1)));return '<div class="target-item '+(achieved?'hit':'')+'"><div class="target-icon">'+ic(achieved?'check':'clock')+'</div><div class="grow"><div class="target-price num">TP'+(i+1)+' · '+fmtPrice(v)+'</div><div class="target-sub">'+alloc[i]+'% объёма · '+rLabel(planned[i])+'</div></div><div class="target-state">'+(achieved?'Достигнут'+(hitEvent?'<br>'+fmtTime(hitEvent[3])+' UTC':''):s.state==='closed'||s.state==='cancelled'?'Не достигнут':'Ожидает')+'</div></div>'}).join('')+'</div></div>';
+ const body=titleSheet('Сделка')+'<div class="row" style="margin:0 0 12px">'+coin(s)+'<div class="grow"><h2>'+s.coin+'/USDT</h2><div class="small muted" style="margin-top:4px">'+s.exchange+' · '+s.tf+' · '+s.strategy+' · VIP '+s.priv+'</div></div><div class="right">'+sideTag(s)+'<div class="small muted" style="margin-top:5px">'+s.status+'</div></div></div><div class="signal-time">'+ic('clock')+'Опубликован '+dateTime(s.publishedAt)+'</div><div style="height:12px"></div>'+chartHTML(s)+'<div class="levels">'+level('Вход',fmtPrice(s.entry))+level(s.state==='closed'?'Итоговый PNL':'Текущий PNL',pct(s.pnl),pnlClass(s.pnl))+level(s.be?'Стоп · БУ':'Stop Loss',fmtPrice(s.be?s.entry:s.sl),'negative')+level('В рынке',duration(s))+level('MFE · макс. плюс',entered?pct(s.mfe):'—','positive')+level('MAE · макс. минус',entered?pct(s.mae):'—','negative')+'</div>'+targets+'<div class="rule"><h3>Риск и результат в R</h3><div class="levels" style="margin-bottom:0">'+level('Начальный риск · 1R',ru(risk,2)+'%','negative')+level('Потенциал · все цели',rLabel(maxR),'positive')+level('Результат · модель',rLabel(actual),pnlClass(actual))+level('Движение цены',pct(s.pricePnl),pnlClass(s.pricePnl))+'</div><p class="small muted" style="margin-top:10px">1R — начальный риск. Модельный PNL и R учитывают доли TP и цену остатка; комиссии, funding и фактическое исполнение не включены. «Движение цены» показано отдельно.</p></div><div class="rule"><div class="row between"><h3>История стоп-лосса</h3>'+tag(s.be?'БУ активирован':'Исходный SL',s.be?'green':'')+'</div><div class="stop-history">'+s.stopLog.map(log=>'<div class="stop-change"><div class="row">'+(log.from!==null?'<strong class="from num">'+fmtPrice(log.from)+'</strong>'+ic('arrow','arrow'):'')+'<strong class="num">'+fmtPrice(log.value)+'</strong></div><div class="small muted">'+log.note+' · '+dateTime(log.at)+'</div></div>').join('')+'</div><div class="rline">'+ic('info')+'<span>Демонстрационное правило: перенос отражается только после события движка. '+(s.be?'Уровень обновлён.':'Переноса пока нет.')+'</span></div></div><div class="rule"><h3>Причина формирования</h3><p class="small muted" style="margin-top:7px">'+s.reason+'</p><div class="divider"></div><h3>Причина отмены</h3><p class="small muted" style="margin-top:7px">'+(s.cancelReason||'Не отменён. Отмена отображается при получении соответствующего события.')+'</p></div><div class="rule"><h3>Временная шкала</h3><div class="payment-line"><span class="muted">Опубликован</span><b class="small">'+dateTime(s.publishedAt)+'</b></div><div class="payment-line"><span class="muted">Активирован</span><b class="small">'+dateTime(s.activatedAt)+'</b></div><div class="payment-line"><span class="muted">Завершён</span><b class="small">'+dateTime(s.endedAt)+'</b></div></div>'+sec('История событий')+'<div class="timeline">'+s.events.map(e=>'<div class="event"><span class="event-dot '+e[2]+'"></span><div class="grow"><strong>'+e[0]+'</strong><div class="small">'+dateTime(e[3])+' · демо</div></div></div>').join('')+'</div><div class="note">'+ic('info')+'<span>Вымышленные уровни, свечи, MFE и MAE. MFE/MAE — условные экстремумы после активации; синтетические свечи иллюстрируют эти пределы. Не торговая рекомендация.</span></div>';
+ const foot=isPublic()?action('Закрыть','close'):action(state.favorites.has(s.id)?ic('check')+' Сохранён':ic('bookmark')+' Сохранить','favorite:'+s.id,'secondary')+action('Закрыть','close');
+ if(refresh)refreshSheet('detail',body,foot);else openSheet('detail',body,foot);chartBind();}
+
+function option(label,act,on){return '<button class="option '+(on?'checked':'')+'" data-action="'+act+'" aria-pressed="'+on+'"><span>'+label+'</span>'+(on?ic('check','checkmark'):'<span class="radio"></span>')+'</button>'}
+function filterSheet(){if(!state.draftFilter)state.draftFilter={...state.filter};openSheet('filters',titleSheet('Фильтры')+'<div class="group-label">Направление</div><div class="stack">'+[['all','Все'],['LONG','Long'],['SHORT','Short']].map(([v,t])=>option(t,'filter:side:'+v,state.draftFilter.side===v)).join('')+'</div><div class="group-label">Биржа</div><div class="stack">'+[['all','Все'],['Bybit','Bybit'],['Binance','Binance']].map(([v,t])=>option(t,'filter:exchange:'+v,state.draftFilter.exchange===v)).join('')+'</div>',action('Применить','applyfilter'))}
+function subscriptionSheet(){openSheet('subscription',titleSheet('Тарифы')+'<p class="small muted" style="margin-bottom:14px">Измените тариф, чтобы посмотреть доступ к стратегиям в прототипе.</p>'+planCards(state.plan),action('Выбрать VIP '+state.plan,'sheet:pay'))}
+function notifSheet(){const labels=[['signals','Новые сигналы','При публикации движком'],['updates','Сопровождение','Вход, тейки, стоп и безубыток'],['digest','Дневной отчёт','Итоги работы алгоритма']];openSheet('notifications',titleSheet('Уведомления')+'<div class="card settings-list">'+labels.map(([key,l,sub])=>'<button class="setting" data-action="toggle:'+key+'" aria-pressed="'+state.notification[key]+'"><span class="grow"><div class="setting-title">'+l+'</div><div class="setting-sub">'+sub+'</div></span><span class="toggle '+(state.notification[key]?'on':'')+'"></span></button>').join('')+'</div><p class="note">Настройки демонстрационные, уведомления не отправляются.</p>',action('Готово','close'))}
+function themeSheet(){openSheet('theme',titleSheet('Оформление')+'<div class="stack">'+option('Тёмная тема','theme:dark',state.theme==='dark')+option('Светлая тема','theme:light',state.theme==='light')+'</div>',action('Готово','close'))}
+function statusSheet(){const bad=state.latencyScenario==='degraded',p=bad?[80,78,110,180,90,160,320,460,420,310,580,640]:[62,70,88,56,74,67,103,63,82,72,92,70];const points=p.map((v,i)=>(i?'L':'M')+(i*320/(p.length-1)).toFixed(1)+' '+(60-v/700*55).toFixed(1)).join(' ');openSheet('status',titleSheet('Статус данных')+'<div class="statusbox row"><span class="status-dot"></span><div class="grow"><h3>Биржи не подключены</h3><div class="small muted">Реальная задержка: — · последний тик: —</div></div>'+tag('Нет соединения','gold')+'</div><div class="group-label">Имитация мониторинга</div>'+segment([['normal','Норма'],['degraded','Задержка']],state.latencyScenario,'latencyScenario')+'<div class="card" style="margin-top:10px"><div class="row between"><h3>Market Data · демо</h3>'+tag(bad?'Деградация':'Норма',bad?'red':'green')+'</div><div class="latency-plot"><svg viewBox="0 0 320 65" preserveAspectRatio="none" role="img" aria-label="Синтетическая история задержки"><path d="M0 60H320 M0 40H320 M0 20H320" fill="none" stroke="var(--line)"/><path d="'+points+'" fill="none" stroke="'+(bad?'var(--red)':'var(--green)')+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div><div class="latency-cells">'+level('Тик',bad?'640 мс':'70 мс',bad?'negative':'positive')+level('p95',bad?'640 мс':'103 мс')+level('Возраст',bad?'4,2 с':'0,1 с')+'</div></div><div class="stack" style="margin-top:10px">'+[['Bybit',bad?'640':'70',bad?'Устарело':'Стабильно'],['Binance',bad?'380':'82',bad?'Задержка':'Стабильно'],['OKX',bad?'210':'91',bad?'Задержка':'Стабильно']].map(([n,v,t])=>'<div class="statusbox row"><div class="grow"><h3>'+n+'</h3><span class="small muted">Имитируемый поток · '+t+'</span></div><b class="num '+(bad?'negative':'positive')+'">'+v+' мс</b></div>').join('')+'</div><div class="note">'+ic('info')+'<span>Это пример интерфейса мониторинга, а не измерения. В production задержка берётся из серверных timestamps биржи, приёма и доставки. При устаревании данных статус становится предупреждением.</span></div>',action('Закрыть','close'))}
+
+function openNamed(name){switch(name){
+case'pay':paySheet();break;case'filters':filterSheet();break;case'subscription':state.plan=state.subscription||state.plan;subscriptionSheet();break;case'notifications':notifSheet();break;case'theme':themeSheet();break;case'status':statusSheet();break;
+case'payments':openSheet('payments',titleSheet('Платежи')+'<div class="card empty">'+ic('wallet')+'<h3>Платежей нет</h3>Демо-доступ не требует оплаты.</div>',action('Закрыть','close'));break;
+case'support':openSheet('support',titleSheet('Помощь')+'<div class="stack"><div class="rule"><h3>Как работает терминал?</h3><p class="legal" style="margin-top:7px">Движок публикует сигналы, терминал отображает уровни и события сопровождения. Самостоятельно сделки приложение не открывает.</p></div><div class="rule"><h3>Можно ли торговать из приложения?</h3><p class="legal" style="margin-top:7px">Нет. В этом сценарии приложение только показывает информацию. Прототип не подключён к бирже.</p></div><div class="rule"><h3>Что означает демо?</h3><p class="legal" style="margin-top:7px">Все цены, графики и статистика синтетические. Они нужны для проверки дизайна, а не для принятия торговых решений.</p></div></div>',action('Понятно','close'));break;}}
+function nav(p){
+ if(!roots.includes(p)&&!isChild(p))return;
+ if(p!=='pricing'&&p!=='public'&&!isTerminal())p='pricing';
+ if(state.page===p&&!state.sheet)return;
+ savePosition();saveHistory();
+ if(isChild(p)){
+  if(p==='public'&&state.page!=='pricing')return;
+  if(state.origin&&!state.sheet&&p!=='public'&&state.page!=='public'){
+   setPage(p,true);return;
+  }
+  if(state.sheet){dismissSheets(false)}
+  const focusAction=document.activeElement?.dataset?.action||'nav:'+p;
+  state.origin={page:state.page,scroll:screen.scrollTop,focusAction};
+  state.page=p;render();screen.scrollTop=state.positions[p]||0;pushHistory();syncTelegramBack();return;
+ }
+ // Clicking an existing primary destination exits its child stack in one tap.
+ const origin=state.origin?{...state.origin}:null;
+ const returnToOrigin=origin?.page===p&&!state.sheet;
+ const complete=()=>{dismissSheets(false);state.origin=null;setPage(p,!['pricing'].includes(p));if(returnToOrigin){screen.scrollTop=origin.scroll||0;focusAction(origin.focusAction)}};
+ if(historyEnabled&&historyDepth>0){if(requestPop(historyDepth,complete))return}
+ complete();
+}
+
+function handleAction(a){if(traversing)return;const [cmd,v,k]=a.split(':');haptic();switch(cmd){
+ case'nav':nav(v);break;
+ case'section':nav(v);break;
+ case'back':goBack();break;
+ case'plan':state.plan=Number(v);if(state.sheet==='subscription')subscriptionSheet();else render(false);break;
+ case'sheet':openNamed(v);break;
+ case'close':closeSheet();break;
+ case'activate':break;
+ case'demo':state.subscription=null;state.preview=true;resetNavigationPositions();state.statsTier='all';state.statsStrategy='all';state.signalTab='all';state.filter={side:'all',exchange:'all'};nav('home');toast('Бесплатный демо-доступ');break;
+ case'reset':state.subscription=null;state.preview=false;resetNavigationPositions();state.plan=2;state.signalTab='all';state.trackerTab='active';state.filter={side:'all',exchange:'all'};nav('pricing');break;
+ case'period':state.period=v;state.historyLimit=12;render(false);break;
+ case'statsTier':state.statsTier=v;state.historyLimit=12;render(false);break;
+ case'statsStrategy':state.statsStrategy=v;state.historyLimit=12;render(false);break;
+ case'historyResult':state.historyResult=v;state.historyLimit=12;render(false);break;
+ case'marketPeriod':state.marketPeriod=v;render(false);break;
+ case'marketCoin':marketCoin(v);break;
+ case'calMove':monthMove(Number(v));break;
+ case'calDay':state.calendarDay=v;render(false);break;
+ case'eventFilter':state.eventFilter=v;state.eventLimit=12;render(false);break;
+ case'readAll':allEvents().forEach(x=>state.readEvents.add(x.id));render(false);toast('События отмечены прочитанными');break;
+ case'event':{const item=allEvents().find(x=>x.id===v);if(!item)break;state.readEvents.add(v);render(false);state.tf=item.s.tf;detail(item.s);break}
+ case'latencyScenario':state.latencyScenario=v;statusSheet();break;
+ case'more':{const field={signals:'signalLimit',tracker:'trackerLimit',history:'historyLimit',events:'eventLimit'}[v];if(field){state[field]+=12;render(false)}break}
+
+ case'sigTab':state.signalTab=v;state.signalLimit=12;render(false);break;
+ case'trackTab':state.trackerTab=v;state.trackerLimit=12;render(false);break;
+ case'filter':state.draftFilter[v]=k;filterSheet();break;
+ case'applyfilter':state.filter={...state.draftFilter};state.signalLimit=12;closeSheet();if(!historyEnabled)render(false);break;
+ case'clearfilter':state.filter={side:'all',exchange:'all'};render(false);break;
+ case'detail':{const s=getSignal(v);if(!s)break;state.tf=s.tf;detail(s);break}
+ case'tf':state.tf=v;detail(getSignal(state.detail),true);break;
+ case'favorite':state.favorites.has(v)?state.favorites.delete(v):state.favorites.add(v);if(state.page==='signals'&&state.signalTab==='saved')render(false);detail(getSignal(v),true);toast(state.favorites.has(v)?'Добавлено в избранное':'Удалено из избранного');break;
+ case'toggle':state.notification[v]=!state.notification[v];notifSheet();break;
+ case'theme':state.theme=v;document.documentElement.dataset.theme=v;try{localStorage.setItem('radar-theme',v)}catch(e){}render(false);themeSheet();break;
+ case'strategy':openSheet('strategy',titleSheet(v)+'<div class="card"><h3>Статистика стратегии</h3><p class="legal" style="margin-top:8px">В рабочей версии здесь будут показатели конкретного алгоритма, выбор периода и его завершённые сигналы. Сейчас — демонстрация раздела.</p></div>',action('Закрыть','close'));break;
+ }}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b){handleAction(b.dataset.action);return}if(e.target===overlay)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(state.sheet||state.origin)){e.preventDefault();goBack();}if(e.key==='Tab'&&state.sheet){const f=[...document.querySelector('#sheet').querySelectorAll('button:not(:disabled),[tabindex="0"]')];if(f.length&&(e.shiftKey&&document.activeElement===f[0]||!e.shiftKey&&document.activeElement===f.at(-1))){e.preventDefault();(e.shiftKey?f.at(-1):f[0]).focus()}}});
+document.querySelector('#handle').addEventListener('pointerdown',e=>{dragStart=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)});
+document.querySelector('#handle').addEventListener('pointermove',e=>{if(dragStart)document.querySelector('#sheet').style.transform='translateY('+Math.max(0,e.clientY-dragStart)+'px)'});
+document.querySelector('#handle').addEventListener('pointerup',e=>{const delta=e.clientY-dragStart;dragStart=0;document.querySelector('#sheet').style.transform='';if(delta>65)closeSheet()});
+document.querySelector('#handle').addEventListener('pointercancel',()=>{dragStart=0;document.querySelector('#sheet').style.transform=''});
+screen.addEventListener('scroll',()=>{if(!restoring)state.positions[state.page]=screen.scrollTop},{passive:true});
+try{
+ if(tg?.BackButton)tg.BackButton.onClick(goBack);
+ let saved=null;try{saved=localStorage.getItem('radar-theme')}catch(e){}
+ const theme=['dark','light'].includes(saved)?saved:(tg?.initData?tg.colorScheme:(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
+ state.theme=theme==='light'?'light':'dark';document.documentElement.dataset.theme=state.theme;
+}catch(e){}
+render();
+initializeHistory();
+</script>
+</body>
+</html>
