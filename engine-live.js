@@ -76,6 +76,7 @@
   }
   let paper = null, paperError = false;
   function paperSection(){
+    if (!session?.subscription) return;
     if (!['tracker','analytics','public'].includes(state.page)) return;
     const head=screen.querySelector('.page-head');
     if (!head) return;
