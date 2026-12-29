@@ -14,12 +14,13 @@
   const setText=(id,text)=>{const el=document.getElementById(id);if(el)el.textContent=text};
   function syncView(){
     if(!isMarket())return;
-    const ticks=feed.ticks[feed.exchange],btc=ticks.BTC||{},seven=feed.seven[feed.exchange],ex=feed.exchange;
+    const ticks=feed.ticks[feed.exchange],seven=feed.seven[feed.exchange],ex=feed.exchange;
     const isStale=!feed.last||Date.now()-feed.last>30000;
+    const btc=isStale?{}:(ticks.BTC||{});
     setText('live-status',isStale?'Нет свежих данных':feed.status+' · '+new Date(feed.last).toLocaleTimeString('ru-RU'));
     setText('live-btc',btc.price==null?'—':fmtPrice(btc.price)+' USDT');
     const change=state.marketPeriod==='24h'?btc.change:(seven.BTC&&btc.price?(btc.price/seven.BTC-1)*100:null);setText('live-btc-change',pctText(change));
-    const oi=ex==='Bybit'?btc.oi:feed.btcExtra?.oiValue, funding=ex==='Bybit'?btc.funding:feed.btcExtra?.funding;
+    const oi=isStale?null:ex==='Bybit'?btc.oi:feed.btcExtra?.oiValue, funding=isStale?null:ex==='Bybit'?btc.funding:feed.btcExtra?.funding;
     setText('live-oi',compact(oi));setText('live-funding',funding==null?'—':(funding>0?'+':'')+(funding*100).toLocaleString('ru-RU',{minimumFractionDigits:4,maximumFractionDigits:4})+'%');
     setText('live-turnover',compact(btc.turnover));
     setText('live-fear',feed.fear?feed.fear.value+' / 100':'Нет данных');setText('live-fear-date',feed.fear?(feed.fear.source||'Alternative.me')+' · '+new Date(feed.fear.timestamp*1000).toLocaleDateString('ru-RU'):'Alternative.me · недоступно');
@@ -27,7 +28,7 @@
     setText('live-dom',feed.dominance?feed.dominance.value.toLocaleString('ru-RU',{maximumFractionDigits:2})+'%':'Нет данных');
     setText('live-dom-date',feed.dominance?feed.dominance.source+' · '+new Date(feed.dominance.timestamp).toLocaleString('ru-RU'):'Источник недоступен');
     let up=0,down=0,flat=0,available=0;
-    symbols.forEach(sym=>{const t=ticks[sym]||{},ch=state.marketPeriod==='24h'?t.change:(seven[sym]&&t.price?(t.price/seven[sym]-1)*100:null); if(ch!=null){available++;if(ch>0)up++;else if(ch<0)down++;else flat++}setText('tile-'+sym,pctText(ch));const tile=document.getElementById('tilebtn-'+sym);if(tile)tile.className='market-tile '+(sym==='BTC'?'large ':'')+(ch==null?'':ch>=0?'hi':'lo')});
+    symbols.forEach(sym=>{const raw=ticks[sym]||{},t=!raw.updatedAt||Date.now()-raw.updatedAt>30000?{}:raw,ch=state.marketPeriod==='24h'?t.change:(seven[sym]&&t.price?(t.price/seven[sym]-1)*100:null); if(ch!=null){available++;if(ch>0)up++;else if(ch<0)down++;else flat++}setText('tile-'+sym,pctText(ch));const tile=document.getElementById('tilebtn-'+sym);if(tile)tile.className='market-tile '+(sym==='BTC'?'large ':'')+(ch==null?'':ch>=0?'hi':'lo')});
     setText('live-breadth',available?'Растут '+up+' · Падают '+down+' · Без изменений '+flat+' / '+available:'Нет данных');
   }
   function page(){
@@ -37,7 +38,7 @@
       '<div class="card" style="margin-top:12px"><div class="market-head"><div class="grow"><div class="small muted">Bitcoin · BTC/USDT · '+ex+'</div><div class="market-price num" id="live-btc">—</div><div class="small num" id="live-btc-change">—</div></div><div class="coin BTC">₿</div></div><div class="row between" style="margin-top:14px"><button class="textbtn" data-action="marketCoin:BTC">Открыть график '+ic('chevron')+'</button>'+segment([['24h','24ч'],['7d','7д']],state.marketPeriod,'marketPeriod')+'</div><div id="live-status" class="small muted" role="status">Подключение</div></div>'+
       '<div class="market-data-grid">'+[['Доминация BTC','live-dom','live-dom-date'],['Открытый интерес BTC','live-oi','oi-label'],['Funding BTC','live-funding','funding-label'],['Оборот BTC за 24ч','live-turnover','volume-label']].map(([label,id,sub])=>'<div class="card"><div class="label">'+label+'</div><div class="value num" id="'+id+'">—</div><div class="small muted" id="'+sub+'">'+(sub==='live-dom-date'?'Источник недоступен':ex+' · BTCUSDT')+'</div></div>').join('')+'</div>'+
       sec('Настроение рынка')+'<div class="market-data-grid"><div class="card"><div class="label">Страх и жадность</div><div class="value num" id="live-fear">Загрузка</div><div class="small muted" id="live-fear-date">Alternative.me</div><a class="small" href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer">Источник: Alternative.me</a></div><div class="card"><div class="label">Индекс альтсезона</div><div class="value num" id="live-alt">Загрузка</div><div class="small muted" id="live-alt-date">CoinMarketCap</div></div></div>'+
-      '<div class="card small muted" style="margin-top:10px" id="live-breadth">Нет данных</div>'+sec('Тепловая карта')+'<div class="market-map">'+symbols.map((sym,i)=>'<button id="tilebtn-'+sym+'" data-action="marketCoin:'+sym+'" class="market-tile '+(i===0?'large ':'')+'"><b>'+sym+'</b><span id="tile-'+sym+'" class="num">—</span></button>').join('')+'</div><div class="note">'+ic('info')+'<span>Данные '+ex+' USDT Perpetual. Оборот и открытый интерес относятся к BTC, а не всему рынку. Рост и падение — только по показанным монетам. Сигналы и результаты в других разделах остаются демонстрационными.</span></div>'+backButton('Вернуться к обзору','nav:home');
+      '<div class="card small muted" style="margin-top:10px" id="live-breadth">Нет данных</div>'+sec('Тепловая карта')+'<div class="market-map">'+symbols.map((sym,i)=>'<button id="tilebtn-'+sym+'" data-action="marketCoin:'+sym+'" class="market-tile '+(i===0?'large ':'')+'"><b>'+sym+'</b><span id="tile-'+sym+'" class="num">—</span></button>').join('')+'</div><div class="note">'+ic('info')+'<span>Данные '+ex+' USDT Perpetual. Оборот и открытый интерес относятся к BTC, а не всему рынку. Рост и падение — только по показанным монетам.</span></div>'+backButton('Вернуться к обзору','nav:home');
   }
   market=page;
   let source=null;
