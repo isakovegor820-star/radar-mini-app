@@ -15,9 +15,10 @@
   const status = value => ({
     active:'В сопровождении', closed:'Закрыт', retired:'Снят с сопровождения'
   }[value] || esc(value));
+  const authHeaders = () => ({Authorization:'tma '+(tg?.initData || '')});
   const read = async path => {
     const response = await fetch(base + '/api/engine/' + path,
-      {signal:AbortSignal.timeout(20000), cache:'no-store'});
+      {signal:AbortSignal.timeout(20000), cache:'no-store', headers:authHeaders()});
     if (!response.ok) throw Error('engine_unavailable');
     return response.json();
   };
@@ -73,9 +74,42 @@
       button.dataset.action='engineDetail:'+button.dataset.action.slice(7).replace('engine-','');
     });
   }
+  let paper = null, paperError = false;
+  function paperSection(){
+    if (!['tracker','analytics','public'].includes(state.page)) return;
+    const head=screen.querySelector('.page-head');
+    if (!head) return;
+    const rows=paper?.signals || [];
+    const summary=paper?.summary;
+    const body=paperError?'Нет связи с журналом.':!paper?'Загрузка журнала…':
+      !rows.length?'Записей пока нет. Сигнал появится после успешного получения свечей.':
+      rows.map(r=>'<div class="payment-line"><span>'+esc(r.symbol)+' · '+esc(r.side)+
+        '<br><span class="small muted">'+esc(new Date(r.created_at*1000).toLocaleDateString('ru-RU'))+
+        ' · вход '+number(r.entry)+' · SL '+number(r.stop)+' · TP '+number(r.target)+'</span></span>'+
+        '<b class="num '+(r.net_pct==null?'muted':r.net_pct>0?'positive':'negative')+'">'+
+        (r.net_pct==null?'В работе':pct(r.net_pct))+'</b></div>').join('');
+    head.insertAdjacentHTML('afterend','<section class="card" aria-label="Бумажный журнал" style="margin-bottom:16px">'+
+      '<h2>Бумажный журнал · MEXC</h2><p class="small muted" style="margin:8px 0">Один прогноз в сутки при доступных данных. Исход по последующим свечам, с расчётными издержками 0,20%. Реальных ордеров нет.</p>'+
+      (summary?'<p class="small">Закрыто: '+summary.closed+' · Плюс: '+summary.wins+' · Минус: '+summary.losses+' · БУ: '+summary.flat+'</p>':'')+
+      '<details><summary style="cursor:pointer;padding:12px 0">По неделям (UTC)</summary>'+
+      (paper?.weeks||[]).map(w=>'<div class="payment-line"><span>С '+esc(w.week_start)+'</span><span class="small">'+
+        w.wins+' плюс · '+w.losses+' минус · '+w.flat+' БУ · '+w.pending+' в работе</span></div>').join('')+'</details>'+
+      '<details><summary style="cursor:pointer;padding:12px 0">История прогнозов ('+rows.length+')</summary>'+body+'</details></section>');
+  }
+  async function refreshPaper(){
+    try {
+      const data=await read('daily-paper');
+      const changed=JSON.stringify(paper)!==JSON.stringify(data)||paperError;
+      paper=data; paperError=false;
+      if(changed&&!state.sheet&&['tracker','analytics','public'].includes(state.page))render(false);
+    } catch(error) {
+      if(!paperError){paperError=true;if(!state.sheet&&['tracker','analytics','public'].includes(state.page))render(false)}
+    }
+  }
   const previousRender=render;
   render=function(...args){
     const result=previousRender(...args);
+    paperSection();
     return result;
   };
   const previousAction=handleAction;
@@ -139,6 +173,7 @@
       const event=allEvents().find(item=>item.id===value);
       if(event){state.readEvents.add(value);showDetail(Number(event.s.id.slice(7)));}return;
     }
+    if(command==='activate'){activate();return}
     if(command==='engineDetail'){showDetail(Number(value));return}
     if(command==='engineMore'){live.limit+=12;render(false);return}
     return previousAction(actionName);
@@ -155,21 +190,48 @@
       '<div class="profile-avatar">'+esc(full.slice(0,1).toUpperCase())+'</div>';
     return header()+pageHead('Профиль','Подписка и настройки терминала.')+
       '<div class="card row">'+avatar+'<div class="grow"><h3>'+esc(full)+'</h3><div class="small muted">'+
-      (user.username?'@'+esc(user.username):'Telegram')+'</div></div>'+tag(session.is_admin?'Администратор':'Без подписки','active')+'</div>'+
-      sec('Подписка')+'<div class="card plan-panel"><h3>'+(session.is_admin?'Доступ администратора':'Подписка не активна')+
-      '</h3><p class="small muted" style="margin-top:8px">'+(session.is_admin?'Доступ без оплаты':'Выберите тариф для доступа.')+
+      (user.username?'@'+esc(user.username):'Telegram')+'</div></div>'+tag(session.is_admin?'Администратор':'VIP '+session.subscription,'active')+'</div>'+
+      sec('Подписка')+'<div class="card plan-panel"><h3>'+(session.is_admin?'Доступ администратора':'VIP '+session.subscription)+
+      '</h3><p class="small muted" style="margin-top:8px">'+(session.is_admin?'Доступ администратора':'Доступ MVP активен без оплаты.')+
       '</p>'+(!session.is_admin?action('Посмотреть тарифы','sheet:subscription','secondary'):'')+'</div>'+
       sec('Настройки')+'<div class="card settings-list">'+setting('theme','Оформление',state.theme==='dark'?'Тёмная тема':'Светлая тема','sheet:theme')+
       setting('support','Помощь','Вопросы и правила','sheet:support')+'</div>';
   };
+  let activating=false;
+  function applySession(data, enter=false){
+    session=data;
+    if(data.subscription){
+      state.subscription=data.is_admin?3:data.subscription;
+      state.preview=false;
+      if(enter){state.page='home';state.origin=null;resetNavigationPositions();dismissSheets(false);}
+      refresh();refreshPaper();
+    }
+    render(false);
+  }
+  async function activate(){
+    if(activating)return;
+    const status=()=>document.querySelector('#activation-status');
+    if(!tg?.initData){if(status())status().textContent='Откройте приложение в Telegram для активации.';else toast('Откройте приложение в Telegram');return}
+    activating=true;
+    if(status())status().textContent='Активация доступа…';
+    try{
+      const response=await fetch(base+'/api/activate',{method:'POST',
+        headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({plan:state.plan})});
+      if(!response.ok)throw Error('activation_failed');
+      applySession(await response.json(),true);
+      toast('Подписка активирована');
+    }catch(error){
+      if(status())status().textContent='Не удалось активировать доступ. Откройте приложение заново в Telegram и повторите попытку.';
+      else toast('Не удалось активировать доступ');
+    }finally{activating=false}
+  }
   async function authenticate(){
     if(!tg?.initData)return;
     try{
-      const response=await fetch(base+'/api/session',{method:'POST',headers:{Authorization:'tma '+tg.initData},cache:'no-store'});
+      const response=await fetch(base+'/api/session',{method:'POST',headers:authHeaders(),cache:'no-store'});
       if(!response.ok)return;
-      session=await response.json();
-      if(session.is_admin){state.subscription=3;state.preview=false;state.page='home';}
-      if(!state.sheet)render(false);
+      const data=await response.json();
+      applySession(data,!!data.subscription);
     }catch(error){}
   }
   async function refresh(){
@@ -190,7 +252,7 @@
     }
   }
   render(false);
-  refresh();
   authenticate();
-  setInterval(refresh,30000);
+  setInterval(()=>{if(session?.subscription)refresh()},30000);
+  setInterval(()=>{if(session?.subscription)refreshPaper()},60000);
 })();
