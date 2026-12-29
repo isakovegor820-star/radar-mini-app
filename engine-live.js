@@ -28,7 +28,7 @@
     return {
       id:'engine-' + source.id, coin, glyph:coin.slice(0,1), side:source.side,
       exchange:'MEXC', tf:source.timeframe, strategy:stage(source.stage),
-      state:source.status, status:status(source.status), pnl:source.net_pct,
+      state:source.status, status:status(source.status)+(source.stage==='observation'?' · Наблюдение':''), pnl:source.net_pct,
       entry:source.entry, tp:source.levels, sl:source.initial_stop ?? source.stop,
       price:source.entry, hit:source.parts.filter((x,i)=>x!=null && source.levels_pct?.[i]!=null && Math.abs(x-source.levels_pct[i])<0.0001).length,
       be:source.be_moved, publishedAt:eventTime, modelPnl:source.net_pct,
@@ -102,7 +102,9 @@
       '<div class="rule"><h3>Состояние</h3><p class="small muted">'+status(source.status)+
       ' · '+when(source.created_at)+'</p><p class="small muted" style="margin-top:8px">Результат после издержек · '+
       pct(source.net_pct)+'</p></div><div class="rule"><h3>История событий</h3>'+
-      '<div id="engine-events" class="timeline"></div></div>',action('Закрыть','close'));
+      '<div id="engine-events" class="timeline"></div></div>',
+      action(state.favorites.has('engine-'+id)?'Сохранён':'Сохранить','profileFavorite:'+id,'secondary')+action('Закрыть','close'));
+    window.dispatchEvent(new CustomEvent('radar:opened',{detail:'engine-'+id}));
     try {
       const data=await read('signal?id='+id);
       if(current!==token||state.sheet!=='engineDetail')return;
@@ -162,11 +164,26 @@
       '</h3><p class="small muted" style="margin-top:8px">'+(session.is_admin?'Доступ администратора':'Доступ MVP активен без оплаты.')+
       '</p>'+(!session.is_admin?action('Посмотреть тарифы','sheet:subscription','secondary'):'')+'</div>'+
       sec('Настройки')+'<div class="card settings-list">'+setting('theme','Оформление',state.theme==='dark'?'Тёмная тема':'Светлая тема','sheet:theme')+
+      setting('bell','Уведомления','Новые сигналы приходят в Telegram','sheet:notifications')+
       setting('support','Помощь','Вопросы и правила','sheet:support')+'</div>';
+  };
+  const previousNotifSheet = notifSheet;
+  notifSheet = function(){
+    openSheet('notifications',titleSheet('Уведомления')+
+      '<div class="note">'+ic('info')+'<span>После активации подписки бот присылает новые сигналы в личный чат. Для доставки начните диалог с ботом.</span></div>'+
+      '<a class="textbtn" href="https://t.me/tradingaiii_bot" target="_blank" rel="noopener">Открыть Telegram-бота</a>',
+      action('Закрыть','close'));
+  };
+  const previousAnalytics=analytics;
+  analytics=function(){
+    if(!session) return header()+pageHead('Статистика движка','История доступна после входа.')+
+      '<div class="note">'+ic('info')+'<span>Откройте RADAR в Telegram и активируйте подписку, чтобы увидеть статистику.</span></div>';
+    return previousAnalytics();
   };
   let activating=false;
   function applySession(data, enter=false){
     session=data;
+    window.dispatchEvent(new CustomEvent('radar:session',{detail:data}));
     if(data.subscription){
       state.subscription=data.is_admin?3:data.subscription;
       state.preview=false;
@@ -185,8 +202,10 @@
       const response=await fetch(base+'/api/activate',{method:'POST',
         headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({plan:state.plan})});
       if(!response.ok)throw Error('activation_failed');
-      applySession(await response.json(),true);
-      toast('Подписка активирована');
+      const alreadyActive=!!session?.subscription;
+      applySession(await response.json(),!alreadyActive);
+      if(alreadyActive)dismissSheets(false);
+      toast('MVP-доступ активен. Для уведомлений начните диалог с ботом.');
     }catch(error){
       if(status())status().textContent='Не удалось активировать доступ. Откройте приложение заново в Telegram и повторите попытку.';
       else toast('Не удалось активировать доступ');
@@ -196,10 +215,13 @@
     if(!tg?.initData)return;
     try{
       const response=await fetch(base+'/api/session',{method:'POST',headers:authHeaders(),cache:'no-store'});
-      if(!response.ok)return;
+      if(!response.ok)throw Error('auth_failed');
       const data=await response.json();
       applySession(data,!!data.subscription);
-    }catch(error){}
+    }catch(error){
+      const status=document.querySelector('#activation-status');
+      if(status)status.textContent='Не удалось подтвердить вход. Закройте Mini App и откройте её снова в Telegram.';
+    }
   }
   async function refresh(){
     try {
@@ -212,7 +234,9 @@
       } while(cursor);
       const changed=JSON.stringify(live.signals)!==JSON.stringify(items)||live.error;
       live.signals=items;live.loaded=true;live.error=false;
-      demoSignals.splice(0,demoSignals.length,...items.map(mapped).map(s=>({...s,strategy:'OLD MANY NEXT'})));
+      const mappedItems=items.map(mapped);
+      strategyNames.splice(0,strategyNames.length,...new Set(mappedItems.map(s=>s.strategy)));
+      demoSignals.splice(0,demoSignals.length,...mappedItems);
       if(changed&&!state.sheet)render(false);
     }catch(error){
       if(!live.error){live.error=true;live.loaded=true;if(!state.sheet)render(false)}
