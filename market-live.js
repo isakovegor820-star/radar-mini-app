@@ -22,7 +22,7 @@
     const oi=ex==='Bybit'?btc.oi:feed.btcExtra?.oiValue, funding=ex==='Bybit'?btc.funding:feed.btcExtra?.funding;
     setText('live-oi',compact(oi));setText('live-funding',funding==null?'—':(funding>0?'+':'')+(funding*100).toLocaleString('ru-RU',{minimumFractionDigits:4,maximumFractionDigits:4})+'%');
     setText('live-turnover',compact(btc.turnover));
-    setText('live-fear',feed.fear?feed.fear.value+' / 100':'Нет данных');setText('live-fear-date',feed.fear?'Alternative.me · '+new Date(feed.fear.timestamp*1000).toLocaleDateString('ru-RU'):'Alternative.me · недоступно');
+    setText('live-fear',feed.fear?feed.fear.value+' / 100':'Нет данных');setText('live-fear-date',feed.fear?(feed.fear.source||'Alternative.me')+' · '+new Date(feed.fear.timestamp*1000).toLocaleDateString('ru-RU'):'Alternative.me · недоступно');
     setText('live-alt',feed.alt?String(feed.alt.value)+' / 100':'Нет данных');setText('live-alt-date',feed.alt?(feed.alt.source||'CoinMarketCap')+' · '+new Date(feed.alt.timestamp).toLocaleString('ru-RU'):'CoinMarketCap · недоступно');
     setText('live-dom',feed.dominance?feed.dominance.value.toLocaleString('ru-RU',{maximumFractionDigits:2})+'%':'Нет данных');
     setText('live-dom-date',feed.dominance?feed.dominance.source+' · '+new Date(feed.dominance.timestamp).toLocaleString('ru-RU'):'Источник недоступен');
@@ -40,8 +40,17 @@
       '<div class="card small muted" style="margin-top:10px" id="live-breadth">Нет данных</div>'+sec('Тепловая карта')+'<div class="market-map">'+symbols.map((sym,i)=>'<button id="tilebtn-'+sym+'" data-action="marketCoin:'+sym+'" class="market-tile '+(i===0?'large ':'')+'"><b>'+sym+'</b><span id="tile-'+sym+'" class="num">—</span></button>').join('')+'</div><div class="note">'+ic('info')+'<span>Данные '+ex+' USDT Perpetual. Оборот и открытый интерес относятся к BTC, а не всему рынку. Рост и падение — только по показанным монетам. Сигналы и результаты в других разделах остаются демонстрационными.</span></div>'+backButton('Вернуться к обзору','nav:home');
   }
   market=page;
-  let source=null, altFallback=null, altFallbackAttempt=0;
-  async function loadAltFallback(){if(Date.now()-altFallbackAttempt<15*60000)return;altFallbackAttempt=Date.now();try{const j=await json('https://pro-api.coinmarketcap.com/public-api/v1/altcoin-season-index/latest');const x=j.data, timestamp=Date.parse(x?.snapshot_time);if(number(x?.altcoin_index)!==null&&Number.isFinite(timestamp))altFallback={value:Number(x.altcoin_index),timestamp,source:'CoinMarketCap · напрямую'};syncView()}catch(e){}}
+  let source=null;
+  const fallback={fear:null,alt:null,dominance:null}, fallbackAttempt={fear:0,alt:0,dominance:0};
+  async function loadFallback(key){
+    if(Date.now()-fallbackAttempt[key]<15*60000)return;fallbackAttempt[key]=Date.now();
+    try{
+      if(key==='fear'){const j=await json('https://api.alternative.me/fng/?limit=1'),x=j.data?.[0];if(number(x?.value)!==null&&number(x?.timestamp)!==null)fallback.fear={value:Number(x.value),timestamp:Number(x.timestamp)*1000,source:'Alternative.me · напрямую'}}
+      if(key==='alt'){const j=await json('https://pro-api.coinmarketcap.com/public-api/v1/altcoin-season-index/latest'),x=j.data,timestamp=Date.parse(x?.snapshot_time);if(number(x?.altcoin_index)!==null&&Number.isFinite(timestamp))fallback.alt={value:Number(x.altcoin_index),timestamp,source:'CoinMarketCap · напрямую'}}
+      if(key==='dominance'){const j=await json('https://api.coingecko.com/api/v3/global'),x=j.data;if(number(x?.market_cap_percentage?.btc)!==null&&number(x?.updated_at)!==null)fallback.dominance={value:Number(x.market_cap_percentage.btc),timestamp:Number(x.updated_at)*1000,source:'CoinGecko · напрямую'}}
+      syncView();
+    }catch(e){}
+  }
   function updateFromServer(data){
     const now=Date.now();
     for(const ex of ['Bybit','Binance']){
@@ -51,9 +60,13 @@
       if(ex===feed.exchange){feed.last=f.ticks?.BTC?.updatedAt||0;feed.status=f.connected?'В реальном времени':'Поток восстанавливается'}
     }
     const i=data.indices||{};
-    feed.fear=i.fear?.value!=null&&now-i.fear.timestamp<48*3600000?{...i.fear,timestamp:i.fear.timestamp/1000}:null;
-    feed.alt=i.alt?.value!=null&&now-i.alt.timestamp<2*3600000?i.alt:(altFallback&&now-altFallback.timestamp<2*3600000?altFallback:null);if(!feed.alt&&i.alt?.error)loadAltFallback();
-    feed.dominance=i.dominance?.value!=null&&now-i.dominance.timestamp<2*3600000?i.dominance:null;
+    for(const [key,maxAge] of [['fear',48*3600000],['alt',2*3600000],['dominance',2*3600000]]){
+      const primary=i[key]?.value!=null&&now-i[key].timestamp<maxAge?i[key]:null;
+      const spare=fallback[key]?.value!=null&&now-fallback[key].timestamp<maxAge?fallback[key]:null;
+      const chosen=primary||spare;
+      feed[key]=chosen?(key==='fear'?{...chosen,timestamp:chosen.timestamp/1000}:chosen):null;
+      if(!primary&&i[key]?.error)loadFallback(key);
+    }
     feed.btcExtra={oiValue:feed.ticks.Binance.BTC?.oi,funding:feed.ticks.Binance.BTC?.funding};
     syncView();
   }
