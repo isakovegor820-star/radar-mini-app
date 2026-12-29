@@ -74,43 +74,9 @@
       button.dataset.action='engineDetail:'+button.dataset.action.slice(7).replace('engine-','');
     });
   }
-  let paper = null, paperError = false;
-  function paperSection(){
-    if (!session?.subscription) return;
-    if (!['tracker','analytics','public'].includes(state.page)) return;
-    const head=screen.querySelector('.page-head');
-    if (!head) return;
-    const rows=paper?.signals || [];
-    const summary=paper?.summary;
-    const body=paperError?'Нет связи с журналом.':!paper?'Загрузка журнала…':
-      !rows.length?'Записей пока нет. Сигнал появится после успешного получения свечей.':
-      rows.map(r=>'<div class="payment-line"><span>'+esc(r.symbol)+' · '+esc(r.side)+
-        '<br><span class="small muted">'+esc(new Date(r.created_at*1000).toLocaleDateString('ru-RU'))+
-        ' · вход '+number(r.entry)+' · SL '+number(r.stop)+' · TP '+number(r.target)+'</span></span>'+
-        '<b class="num '+(r.net_pct==null?'muted':r.net_pct>0?'positive':'negative')+'">'+
-        (r.net_pct==null?'В работе':pct(r.net_pct))+'</b></div>').join('');
-    head.insertAdjacentHTML('afterend','<section class="card" aria-label="Бумажный журнал" style="margin-bottom:16px">'+
-      '<h2>Бумажный журнал · MEXC</h2><p class="small muted" style="margin:8px 0">Один прогноз в сутки при доступных данных. Исход по последующим свечам, с расчётными издержками 0,20%. Реальных ордеров нет.</p>'+
-      (summary?'<p class="small">Закрыто: '+summary.closed+' · Плюс: '+summary.wins+' · Минус: '+summary.losses+' · БУ: '+summary.flat+'</p>':'')+
-      '<details><summary style="cursor:pointer;padding:12px 0">По неделям (UTC)</summary>'+
-      (paper?.weeks||[]).map(w=>'<div class="payment-line"><span>С '+esc(w.week_start)+'</span><span class="small">'+
-        w.wins+' плюс · '+w.losses+' минус · '+w.flat+' БУ · '+w.pending+' в работе</span></div>').join('')+'</details>'+
-      '<details><summary style="cursor:pointer;padding:12px 0">История прогнозов ('+rows.length+')</summary>'+body+'</details></section>');
-  }
-  async function refreshPaper(){
-    try {
-      const data=await read('daily-paper');
-      const changed=JSON.stringify(paper)!==JSON.stringify(data)||paperError;
-      paper=data; paperError=false;
-      if(changed&&!state.sheet&&['tracker','analytics','public'].includes(state.page))render(false);
-    } catch(error) {
-      if(!paperError){paperError=true;if(!state.sheet&&['tracker','analytics','public'].includes(state.page))render(false)}
-    }
-  }
   const previousRender=render;
   render=function(...args){
     const result=previousRender(...args);
-    paperSection();
     return result;
   };
   const previousAction=handleAction;
@@ -205,7 +171,7 @@
       state.subscription=data.is_admin?3:data.subscription;
       state.preview=false;
       if(enter){state.page='home';state.origin=null;resetNavigationPositions();dismissSheets(false);}
-      refresh();refreshPaper();
+      refresh();
     }
     render(false);
   }
@@ -255,5 +221,4 @@
   render(false);
   authenticate();
   setInterval(()=>{if(session?.subscription)refresh()},30000);
-  setInterval(()=>{if(session?.subscription)refreshPaper()},60000);
 })();
